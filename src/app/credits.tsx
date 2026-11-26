@@ -28,13 +28,18 @@ export default function CreditsScreen() {
           >
             Students
           </RoyalText>
-          {studentCredits.map((student) => (
+          {studentCredits.map((student, index) => (
             <View
               key={student.registration}
               style={styles.student}
             >
-              <RoyalText style={styles.body}>{student.name}</RoyalText>
-              <RoyalText style={styles.muted}>{student.registration}</RoyalText>
+              <RoyalText style={styles.studentNumber}>{index + 1}.</RoyalText>
+              <View style={styles.studentDetails}>
+                <RoyalText style={styles.studentName}>{student.name}</RoyalText>
+                <RoyalText style={styles.muted}>
+                  {student.registration}
+                </RoyalText>
+              </View>
             </View>
           ))}
         </RoyalPanel>
@@ -92,6 +97,8 @@ const styles = StyleSheet.create({
   },
   panel: {
     width: '100%',
+    borderWidth: 1.5,
+    borderColor: colors.primary,
   },
   sectionTitle: {
     color: colors.primaryLight,
@@ -108,11 +115,27 @@ const styles = StyleSheet.create({
   muted: {
     color: colors.textMuted,
     fontSize: fontSizes.body,
-    textAlign: 'center',
+    textAlign: 'left',
   },
   student: {
-    gap: spacing.small,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.medium,
     paddingVertical: spacing.small,
+  },
+  studentNumber: {
+    width: 28,
+    color: colors.primaryLight,
+    fontSize: fontSizes.heading,
+    textAlign: 'right',
+  },
+  studentDetails: {
+    flex: 1,
+    gap: spacing.small,
+  },
+  studentName: {
+    color: colors.text,
+    fontSize: fontSizes.body,
   },
   back: {
     paddingVertical: spacing.small,

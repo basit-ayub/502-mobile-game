@@ -163,6 +163,7 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.small,
     fontFamily: fonts.body,
     fontSize: fontSizes.body,
+    textAlign: 'center',
   },
   invalidInput: {
     backgroundColor: colors.surfaceRaised,

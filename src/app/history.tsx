@@ -1,72 +1,110 @@
-// Royal presentation of locally recorded game results.
+// Public Firebase leaderboard sorted by the lowest score first.
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { RoyalButton } from '../components/royal/RoyalButton';
 import { RoyalHeader } from '../components/royal/RoyalHeader';
 import { RoyalPanel } from '../components/royal/RoyalPanel';
 import { RoyalText } from '../components/royal/RoyalText';
 import { ScreenBackground } from '../components/royal/ScreenBackground';
-import { readHistory } from '../game/history';
+import { fetchLeaderboardScores, type LeaderboardScore } from '../lib/firebase';
 import { colors, fontSizes, spacing } from '../theme';
 
 export default function HistoryScreen() {
-  const [games, setGames] = useState(readHistory());
+  const [scores, setScores] = useState<LeaderboardScore[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const refreshScores = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      setScores(await fetchLeaderboardScores());
+    } catch (cause) {
+      console.error('Could not load leaderboard scores.', cause);
+      setError('Could not load scores. Check your connection and try again.');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    void fetchLeaderboardScores()
+      .then((entries) => {
+        if (active) setScores(entries);
+      })
+      .catch((cause: unknown) => {
+        console.error('Could not load leaderboard scores.', cause);
+        if (active) {
+          setError(
+            'Could not load scores. Check your connection and try again.',
+          );
+        }
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
 
   return (
     <ScreenBackground contentStyle={styles.screen}>
       <RoyalHeader title="Highscores" />
       <ScrollView
         style={styles.scroll}
-        contentContainerStyle={styles.games}
+        contentContainerStyle={styles.scores}
         showsVerticalScrollIndicator={false}
       >
-        {games.length === 0 ? (
+        {loading ? (
           <RoyalPanel style={styles.panel}>
-            <RoyalText style={styles.empty}>No finished games yet.</RoyalText>
+            <RoyalText style={styles.message}>Loading scores…</RoyalText>
+          </RoyalPanel>
+        ) : error ? (
+          <RoyalPanel style={styles.panel}>
+            <RoyalText style={styles.message}>{error}</RoyalText>
+          </RoyalPanel>
+        ) : scores.length === 0 ? (
+          <RoyalPanel style={styles.panel}>
+            <RoyalText style={styles.message}>
+              No scores submitted yet.
+            </RoyalText>
           </RoyalPanel>
         ) : (
-          games.map((game) => (
+          scores.map((entry, index) => (
             <RoyalPanel
-              key={game.id}
+              key={entry.id}
               style={styles.panel}
             >
-              <View style={styles.gameHeading}>
+              <View style={styles.scoreHeading}>
                 <RoyalText
                   variant="display"
-                  style={styles.winner}
+                  style={styles.rank}
                 >
-                  {game.winner} won
+                  {index + 1}.
                 </RoyalText>
-                <RoyalText style={styles.date}>
-                  {new Date(game.date).toLocaleDateString()}
+                <RoyalText
+                  variant="display"
+                  numberOfLines={1}
+                  style={styles.username}
+                >
+                  {entry.username}
+                </RoyalText>
+                <RoyalText
+                  weight="black"
+                  style={styles.score}
+                >
+                  {entry.score}
                 </RoyalText>
               </View>
-              <RoyalText style={styles.meta}>
-                {game.rounds} rounds · {game.players.length} players
+              <RoyalText style={styles.date}>
+                {entry.endTime
+                  ? entry.endTime.toLocaleString()
+                  : 'Time unavailable'}
               </RoyalText>
-              {game.players
-                .slice()
-                .sort((first, second) => first.score - second.score)
-                .map((player) => (
-                  <View
-                    key={`${game.id}-${player.name}`}
-                    style={styles.scoreRow}
-                  >
-                    <RoyalText
-                      variant="display"
-                      style={styles.playerName}
-                    >
-                      {player.name}
-                    </RoyalText>
-                    <RoyalText
-                      weight="black"
-                      style={styles.score}
-                    >
-                      {player.score}
-                    </RoyalText>
-                  </View>
-                ))}
             </RoyalPanel>
           ))
         )}
@@ -76,7 +114,7 @@ export default function HistoryScreen() {
           label="Refresh"
           variant="gold"
           size="small"
-          onPress={() => setGames(readHistory())}
+          onPress={() => void refreshScores()}
         />
         <RoyalButton
           label="Back"
@@ -95,8 +133,9 @@ const styles = StyleSheet.create({
   },
   scroll: {
     width: '100%',
+    flex: 1,
   },
-  games: {
+  scores: {
     alignItems: 'center',
     gap: spacing.medium,
     paddingBottom: spacing.medium,
@@ -105,44 +144,34 @@ const styles = StyleSheet.create({
     width: '100%',
     maxWidth: 620,
   },
-  empty: {
-    color: colors.textMuted,
-    fontSize: fontSizes.body,
-    textAlign: 'center',
-  },
-  gameHeading: {
-    alignItems: 'center',
-    gap: spacing.small,
-    marginBottom: spacing.small,
-  },
-  winner: {
-    color: colors.primaryLight,
-    fontSize: fontSizes.heading,
-    textAlign: 'center',
-  },
-  date: {
-    color: colors.textMuted,
-    fontSize: fontSizes.body,
-  },
-  meta: {
-    color: colors.textMuted,
-    fontSize: fontSizes.body,
-    textAlign: 'center',
-    marginBottom: spacing.small,
-  },
-  scoreRow: {
+  scoreHeading: {
+    width: '100%',
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingVertical: spacing.small,
+    gap: spacing.small,
   },
-  playerName: {
+  rank: {
+    color: colors.primaryLight,
+    fontSize: fontSizes.number,
+  },
+  username: {
+    flex: 1,
     color: colors.text,
-    fontSize: fontSizes.body,
+    fontSize: fontSizes.heading,
   },
   score: {
     color: colors.scoreHighlight,
     fontSize: fontSizes.number,
+  },
+  date: {
+    color: colors.textMuted,
+    fontSize: fontSizes.body,
+    marginTop: spacing.small,
+  },
+  message: {
+    color: colors.textMuted,
+    fontSize: fontSizes.body,
+    textAlign: 'center',
   },
   actions: {
     alignItems: 'center',

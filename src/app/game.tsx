@@ -29,10 +29,13 @@ import { RoyalHeader } from '../components/royal/RoyalHeader';
 import { RoyalPanel } from '../components/royal/RoyalPanel';
 import { RoyalText } from '../components/royal/RoyalText';
 import { ScreenBackground } from '../components/royal/ScreenBackground';
+import { MusicToggle } from '../components/audio/MusicToggle';
 import { cardBack, cardImage } from '../theme/cardImages';
 import { saveHistory } from '../game/history';
+import { submitLeaderboardScore } from '../lib/firebase';
 import { useDealAnimation } from '../game/useDealAnimation';
 import { colors, fontSizes, gradients, radii, spacing } from '../theme';
+import { useAppAudio } from '../components/audio/AppAudioProvider';
 
 const suits: { suit: Suit; label: string }[] = [
   { suit: 'S', label: '♠' },
@@ -214,6 +217,13 @@ export default function GameScreen() {
   const gameRootRef = useRef<ComponentRef<typeof View> | null>(null);
   const handTargetRef = useRef<ComponentRef<typeof View> | null>(null);
   const discardTargetRef = useRef<ComponentRef<typeof View> | null>(null);
+  const submittedGameRef = useRef<GameState | null>(null);
+  const playedShuffleRef = useRef<string | null>(null);
+  const playedRoundWinRef = useRef<string | null>(null);
+  const playedGameWinRef = useRef<string | null>(null);
+  const [scoreUploadStatus, setScoreUploadStatus] = useState<
+    'idle' | 'saving' | 'saved' | 'failed'
+  >('idle');
   const { width } = useWindowDimensions();
   const currentPlayer = game.players[game.currentIndex];
   const human = game.players.find((player) => player.id === 'human')!;
@@ -223,12 +233,39 @@ export default function GameScreen() {
     game.players,
     dealCycle,
   );
+  const { playShuffle, playTurn, playWin } = useAppAudio();
   const isHumanTurn =
     currentPlayer?.id === 'human' && game.phase === 'playing' && !isDealing;
   const cardWidth = Math.max(54, Math.min(78, width * 0.18));
   const visibleHumanCards = isDealing
     ? human.hand.slice(0, dealtCount.human ?? 0)
     : human.hand;
+
+  useEffect(() => {
+    const dealKey = `${dealCycle}:${game.round}`;
+    if (isDealing && playedShuffleRef.current !== dealKey) {
+      playedShuffleRef.current = dealKey;
+      playShuffle();
+    }
+  }, [dealCycle, game.round, isDealing, playShuffle]);
+
+  useEffect(() => {
+    if (game.phase === 'roundOver' && game.roundResult?.winnerId === 'human') {
+      const roundKey = `${dealCycle}:${game.round}`;
+      if (playedRoundWinRef.current !== roundKey) {
+        playedRoundWinRef.current = roundKey;
+        playWin();
+      }
+    }
+
+    if (game.phase === 'gameOver' && game.winnerId === 'human') {
+      const gameKey = `${dealCycle}:${game.round}`;
+      if (playedGameWinRef.current !== gameKey) {
+        playedGameWinRef.current = gameKey;
+        playWin();
+      }
+    }
+  }, [dealCycle, game, playWin]);
 
   useEffect(() => {
     if (isDealing || game.phase === 'roundOver' || game.phase === 'gameOver') {
@@ -241,6 +278,14 @@ export default function GameScreen() {
       const result = applyAction(game, action);
       if (!result.ok) return;
 
+      if (
+        result.events.some(
+          (event) =>
+            event.type === 'CARD_PLAYED' || event.type === 'CARDS_DRAWN',
+        )
+      ) {
+        playTurn();
+      }
       setGame(result.state);
       setNotice(
         result.state.pendingPenalty
@@ -252,10 +297,13 @@ export default function GameScreen() {
     }, 850);
 
     return () => clearTimeout(timer);
-  }, [currentPlayer, difficulty, game, isDealing]);
+  }, [currentPlayer, difficulty, game, isDealing, playTurn]);
 
   useEffect(() => {
     if (game.phase !== 'gameOver') return;
+    if (submittedGameRef.current === game) return;
+    submittedGameRef.current = game;
+
     saveHistory({
       id: `${Date.now()}`,
       date: new Date().toISOString(),
@@ -268,7 +316,15 @@ export default function GameScreen() {
         score: player.total,
       })),
     });
-  }, [game]);
+
+    setScoreUploadStatus('saving');
+    void submitLeaderboardScore(human.name, human.total)
+      .then(() => setScoreUploadStatus('saved'))
+      .catch((error: unknown) => {
+        console.error('Could not submit score to the leaderboard.', error);
+        setScoreUploadStatus('failed');
+      });
+  }, [game, human.name, human.total]);
 
   function dispatch(action: Parameters<typeof applyAction>[1]) {
     if (isDealing) return;
@@ -278,6 +334,12 @@ export default function GameScreen() {
       return;
     }
 
+    if (
+      action.type === 'DRAW' ||
+      result.events.some((event) => event.type === 'CARD_PLAYED')
+    ) {
+      playTurn();
+    }
     setGame(result.state);
     if (result.state.phase === 'awaitingDemand') {
       setNotice('Choose a demand');
@@ -369,6 +431,7 @@ export default function GameScreen() {
     setDealCycle((cycle) => cycle + 1);
     setNotice('Your turn');
     setDemandCard(null);
+    setScoreUploadStatus('idle');
   }
 
   function measureDealTarget(
@@ -433,6 +496,15 @@ export default function GameScreen() {
           </RoyalText>
           <RoyalText style={styles.resultSubtitle}>
             {game.round} rounds played
+          </RoyalText>
+          <RoyalText style={styles.resultSubtitle}>
+            {scoreUploadStatus === 'saving'
+              ? 'Saving score…'
+              : scoreUploadStatus === 'saved'
+                ? 'Score saved to the leaderboard'
+                : scoreUploadStatus === 'failed'
+                  ? 'Could not save score. It may not appear in Highscores.'
+                  : ''}
           </RoyalText>
           <View style={styles.standings}>
             {[...game.players]
@@ -504,11 +576,10 @@ export default function GameScreen() {
             size="small"
             width={68}
             variant="gold"
-            accessibilityLabel="Game menu"
+            accessibilityLabel="Game settings"
             onPress={() => setShowMenu(true)}
           />
         </View>
-
         <ScrollView
           style={styles.gameScroll}
           contentContainerStyle={styles.gameContent}
@@ -788,8 +859,9 @@ export default function GameScreen() {
             <RoyalPanel style={styles.menuPanel}>
               <RoyalHeader
                 compact
-                title="Table Menu"
+                title="Game Settings"
               />
+              <MusicToggle />
               <View style={styles.menuActions}>
                 <RoyalButton
                   label="Restart Game"

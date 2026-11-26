@@ -3,7 +3,7 @@
 # dependencies
 node_modules/
 
-# Local project notes and implementation brief
+# Local project notes and implementation brief (keep out of the public repo)
 /done.md
 /502-game-spec.md
 
@@ -40,6 +40,13 @@ yarn-error.*
 .env
 .env.*
 !.env.example
+
+# Firebase local emulator state and debug logs
+.firebase/
+firebase-debug.log
+firestore-debug.log
+ui-debug.log
+database-debug.log
 
 # typescript
 *.tsbuildinfo

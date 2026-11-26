@@ -8,6 +8,7 @@ import latoRegular from '../../assets/font/lato/Lato/Lato-Regular.ttf';
 import latoBold from '../../assets/font/lato/Lato/Lato-Bold.ttf';
 import latoBlack from '../../assets/font/lato/Lato/Lato-Black.ttf';
 import { fonts } from '../theme';
+import { AppAudioProvider } from '../components/audio/AppAudioProvider';
 
 void SplashScreen.preventAutoHideAsync();
 
@@ -27,5 +28,9 @@ export default function RootLayout() {
 
   if (!loaded && !error) return null;
 
-  return <Stack screenOptions={{ headerShown: false, animation: 'fade' }} />;
+  return (
+    <AppAudioProvider>
+      <Stack screenOptions={{ headerShown: false, animation: 'fade' }} />
+    </AppAudioProvider>
+  );
 }

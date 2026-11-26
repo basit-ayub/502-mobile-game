@@ -34,6 +34,10 @@ Colors are centralized in `src/theme/colors.ts` and follow `design.md`. The back
 
 The app loads Black Chancery and Lato from bundled assets before showing the router. Black Chancery is used for titles, section headings, prominent player names, and button labels; Lato Regular is used for instructions, descriptions, supporting labels, and statistics. Lato Bold and Lato Black are available for emphasis and score values.
 
+### Firebase leaderboard
+
+Copy `.env.example` to `.env` and set the Firebase Web app configuration values. Firebase Authentication anonymous sign-in and Cloud Firestore are used by the leaderboard. Match-end scores are written to the `scores` collection with `uid`, `username`, `score`, and a server-generated `endTime`. Firestore rules are kept in `firestore.rules` and target project `game-f0a63` through `.firebaserc`.
+
 ## Project structure
 
 | Path                         | Purpose                                                                |

@@ -1,7 +1,75 @@
-// Midnight Casino home screen and quick setup entry point.
-import { router } from 'expo-router';
-import { Pressable, SafeAreaView, ScrollView, StyleSheet, Text, View } from 'react-native';
-const bg='#0B1020', gold='#FFB830', muted='#929BB7';
-function ActionButton({title,sub,onPress,quiet=false}:{title:string;sub:string;onPress:()=>void;quiet?:boolean}){return <Pressable onPress={onPress} style={[s.button,quiet&&s.quiet]}><Text style={[s.btnTitle,quiet&&{color:gold}]}>{title}</Text><Text style={s.sub}>{sub}</Text></Pressable>}
-export default function Home(){return <SafeAreaView style={s.safe}><ScrollView contentContainerStyle={s.content}><Text style={s.eyebrow}>MIDNIGHT CASINO · CARD TABLE</Text><View style={s.hero}><Text style={s.mark}>502</Text><Text style={s.tagline}>One table. Last player standing.</Text><View style={s.line}/><Text style={s.caption}>Play smart. Keep your score below the limit.</Text></View><ActionButton title="Play vs Bot" sub="Start a local game · no connection needed" onPress={()=>router.push('/setup')}/><ActionButton title="Game history" sub="Your recent finishes and scores" quiet onPress={()=>router.push('/history')}/><View style={s.footer}><Text style={s.footerText}>A familiar deck. A different kind of pressure.</Text><Text style={s.footerText}>Offline play is always ready.</Text></View></ScrollView></SafeAreaView>}
-const s=StyleSheet.create({safe:{flex:1,backgroundColor:bg},content:{flexGrow:1,padding:24,justifyContent:'space-between'},eyebrow:{color:'#75809e',fontSize:11,fontWeight:'700',letterSpacing:2,marginTop:12},hero:{alignItems:'center',paddingVertical:48},mark:{fontSize:94,fontWeight:'900',letterSpacing:-7,color:gold,textShadowColor:'#9b651d',textShadowRadius:18},tagline:{color:'white',fontSize:18,fontWeight:'600',marginTop:8},line:{width:56,height:2,backgroundColor:'#444d68',marginVertical:24},caption:{color:muted,fontSize:14},button:{backgroundColor:gold,borderRadius:18,padding:20,marginVertical:7},quiet:{backgroundColor:'#171e33',borderWidth:1,borderColor:'#303a56'},btnTitle:{color:bg,fontWeight:'800',fontSize:17},sub:{color:'#69718b',fontSize:12,marginTop:5},footer:{alignItems:'center',paddingTop:24},footerText:{color:'#5f6986',fontSize:12,margin:3}});
+// Royal home menu with floating cards and the four primary destinations.
+import { router, type Href } from 'expo-router';
+import { StyleSheet, View } from 'react-native';
+import { RoyalButton } from '../components/royal/RoyalButton';
+import { RoyalText } from '../components/royal/RoyalText';
+import { ScreenBackground } from '../components/royal/ScreenBackground';
+import { colors, fontSizes, spacing } from '../theme';
+
+export default function HomeScreen() {
+  return (
+    <ScreenBackground
+      floatingCards
+      contentStyle={styles.screen}
+    >
+      <View style={styles.titleWrap}>
+        <RoyalText
+          variant="display"
+          style={styles.title}
+        >
+          502
+        </RoyalText>
+      </View>
+      <View style={styles.actions}>
+        <RoyalButton
+          label="Start Game"
+          onPress={() => router.push('/setup')}
+          variant="primary"
+        />
+        <RoyalButton
+          label="How to Play"
+          onPress={() => router.push('/how-to-play' as Href)}
+          variant="secondary"
+        />
+        <RoyalButton
+          label="Highscores"
+          onPress={() => router.push('/history')}
+          variant="secondary"
+        />
+        <RoyalButton
+          label="Credits"
+          onPress={() => router.push('/credits' as Href)}
+          variant="gold"
+        />
+      </View>
+    </ScreenBackground>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: {
+    alignItems: 'center',
+    paddingHorizontal: spacing.medium,
+  },
+  titleWrap: {
+    position: 'absolute',
+    top: '5%',
+    left: 0,
+    right: 0,
+    alignItems: 'center',
+  },
+  title: {
+    color: colors.primaryLight,
+    fontSize: fontSizes.display,
+    textShadowColor: colors.primaryDark,
+    textShadowRadius: 18,
+    textAlign: 'center',
+  },
+  actions: {
+    flex: 1,
+    width: '100%',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.buttonGap,
+  },
+});

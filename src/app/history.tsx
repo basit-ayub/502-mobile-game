@@ -1,7 +1,152 @@
-// Displays locally recorded finished games.
+// Royal presentation of locally recorded game results.
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, SafeAreaView, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
+import { RoyalButton } from '../components/royal/RoyalButton';
+import { RoyalHeader } from '../components/royal/RoyalHeader';
+import { RoyalPanel } from '../components/royal/RoyalPanel';
+import { RoyalText } from '../components/royal/RoyalText';
+import { ScreenBackground } from '../components/royal/ScreenBackground';
 import { readHistory } from '../game/history';
-export default function History(){const [items,setItems]=useState(readHistory());return <SafeAreaView style={s.safe}><Pressable onPress={()=>router.back()}><Text style={s.back}>‹  BACK</Text></Pressable><Text style={s.title}>Table history</Text><Text style={s.subtitle}>Finished games saved on this device.</Text><ScrollView contentContainerStyle={{paddingBottom:24}}>{items.length?items.map(x=><View key={x.id} style={s.item}><View style={s.top}><Text style={s.winner}>{x.winner} won</Text><Text style={s.date}>{new Date(x.date).toLocaleDateString()}</Text></View><Text style={s.meta}>{x.rounds} rounds · {x.players.length} players</Text>{x.players.map(p=><View key={p.name} style={s.row}><Text style={s.name}>{p.name}</Text><Text style={s.score}>{p.score}</Text></View>)}</View>):<View style={s.empty}><Text style={s.emptyIcon}>◷</Text><Text style={s.emptyTitle}>No games yet</Text><Text style={s.subtitle}>Your finished offline games will appear here.</Text><Pressable style={s.button} onPress={()=>router.replace('/setup')}><Text style={s.buttonText}>Play a game</Text></Pressable></View>}</ScrollView><Pressable onPress={()=>setItems(readHistory())} style={s.refresh}><Text style={s.refreshText}>Refresh history</Text></Pressable></SafeAreaView>}
-const s=StyleSheet.create({safe:{flex:1,backgroundColor:'#0B1020',padding:22},back:{color:'#8e98b4',fontWeight:'800',fontSize:12,marginVertical:14},title:{color:'white',fontSize:32,fontWeight:'900',marginTop:22},subtitle:{color:'#8993af',marginTop:7,marginBottom:22},item:{backgroundColor:'#171f35',borderColor:'#293450',borderWidth:1,borderRadius:16,padding:16,marginBottom:12},top:{flexDirection:'row',justifyContent:'space-between'},winner:{color:'#FFB830',fontSize:16,fontWeight:'800'},date:{color:'#8791ac',fontSize:11},meta:{color:'#8e98b4',fontSize:12,marginTop:6,marginBottom:10},row:{flexDirection:'row',justifyContent:'space-between',paddingVertical:5},name:{color:'#e2e6ef'},score:{color:'#2DE2C4',fontWeight:'800'},empty:{alignItems:'center',paddingTop:75},emptyIcon:{fontSize:44,color:'#687491'},emptyTitle:{fontSize:20,color:'white',fontWeight:'800',marginVertical:12},button:{backgroundColor:'#FFB830',paddingHorizontal:22,paddingVertical:14,borderRadius:13,marginTop:22},buttonText:{color:'#0B1020',fontWeight:'900'},refresh:{marginTop:'auto',padding:14,alignItems:'center'},refreshText:{color:'#FFB830',fontWeight:'800'}});
+import { colors, fontSizes, spacing } from '../theme';
+
+export default function HistoryScreen() {
+  const [games, setGames] = useState(readHistory());
+
+  return (
+    <ScreenBackground contentStyle={styles.screen}>
+      <RoyalHeader title="Highscores" />
+      <ScrollView
+        style={styles.scroll}
+        contentContainerStyle={styles.games}
+        showsVerticalScrollIndicator={false}
+      >
+        {games.length === 0 ? (
+          <RoyalPanel style={styles.panel}>
+            <RoyalText style={styles.empty}>No finished games yet.</RoyalText>
+          </RoyalPanel>
+        ) : (
+          games.map((game) => (
+            <RoyalPanel
+              key={game.id}
+              style={styles.panel}
+            >
+              <View style={styles.gameHeading}>
+                <RoyalText
+                  variant="display"
+                  style={styles.winner}
+                >
+                  {game.winner} won
+                </RoyalText>
+                <RoyalText style={styles.date}>
+                  {new Date(game.date).toLocaleDateString()}
+                </RoyalText>
+              </View>
+              <RoyalText style={styles.meta}>
+                {game.rounds} rounds · {game.players.length} players
+              </RoyalText>
+              {game.players
+                .slice()
+                .sort((first, second) => first.score - second.score)
+                .map((player) => (
+                  <View
+                    key={`${game.id}-${player.name}`}
+                    style={styles.scoreRow}
+                  >
+                    <RoyalText
+                      variant="display"
+                      style={styles.playerName}
+                    >
+                      {player.name}
+                    </RoyalText>
+                    <RoyalText
+                      weight="black"
+                      style={styles.score}
+                    >
+                      {player.score}
+                    </RoyalText>
+                  </View>
+                ))}
+            </RoyalPanel>
+          ))
+        )}
+      </ScrollView>
+      <View style={styles.actions}>
+        <RoyalButton
+          label="Refresh"
+          variant="gold"
+          size="small"
+          onPress={() => setGames(readHistory())}
+        />
+        <RoyalButton
+          label="Back"
+          variant="secondary"
+          onPress={() => router.back()}
+        />
+      </View>
+    </ScreenBackground>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: {
+    alignItems: 'center',
+    paddingHorizontal: spacing.medium,
+  },
+  scroll: {
+    width: '100%',
+  },
+  games: {
+    alignItems: 'center',
+    gap: spacing.medium,
+    paddingBottom: spacing.medium,
+  },
+  panel: {
+    width: '100%',
+    maxWidth: 620,
+  },
+  empty: {
+    color: colors.textMuted,
+    fontSize: fontSizes.body,
+    textAlign: 'center',
+  },
+  gameHeading: {
+    alignItems: 'center',
+    gap: spacing.small,
+    marginBottom: spacing.small,
+  },
+  winner: {
+    color: colors.primaryLight,
+    fontSize: fontSizes.heading,
+    textAlign: 'center',
+  },
+  date: {
+    color: colors.textMuted,
+    fontSize: fontSizes.body,
+  },
+  meta: {
+    color: colors.textMuted,
+    fontSize: fontSizes.body,
+    textAlign: 'center',
+    marginBottom: spacing.small,
+  },
+  scoreRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: spacing.small,
+  },
+  playerName: {
+    color: colors.text,
+    fontSize: fontSizes.body,
+  },
+  score: {
+    color: colors.scoreHighlight,
+    fontSize: fontSizes.number,
+  },
+  actions: {
+    alignItems: 'center',
+    gap: spacing.small,
+    paddingVertical: spacing.small,
+  },
+});

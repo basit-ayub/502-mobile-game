@@ -1,6 +1,6 @@
-# 502 — Midnight Casino
+# 502 — Burgundy Royale
 
-A mobile-first 502 card game built with Expo, React Native, and TypeScript. Play offline against up to five bots, with a dark casino-inspired interface and the included card artwork.
+A mobile-first 502 card game built with Expo, React Native, and TypeScript. Play offline against up to five bots with a traditional Burgundy Royale visual theme.
 
 ## Getting started
 
@@ -17,6 +17,8 @@ Use the Expo terminal menu to open the app on a device, emulator, or web browser
 
 Choose **Play vs Bot**, set the number and difficulty of the opponents, and deal. Play a card matching the discard pile by suit or rank. Special cards create demands, draw penalties, skips, or end the round. Keep your total score below 502; the last player remaining wins.
 
+The **How to Play** screen has a compact rules summary. **Highscores** lists finished games recorded during the current app session. Student names and registration numbers on the Credits screen are placeholders to fill in before submission.
+
 ## Development
 
 ```sh
@@ -25,6 +27,27 @@ npx tsc --noEmit
 ```
 
 The core game rules live in `shared/engine/`, the bot is in `bots/`, and Expo Router screens are in `src/app/`.
+
+## Design system
+
+Colors are centralized in `src/theme/colors.ts` and follow `design.md`. The background is Burgundy (`#240B18`), table surfaces use Wine (`#351020`), panels use Rich Wine and Dark Plum, and Antique Gold is reserved for emphasis and frames. Supporting gradients use only colors from the palette. The frame, divider, overlay, and disabled-state values are the component-specific values documented in `design.md`.
+
+The app loads Black Chancery and Lato from bundled assets before showing the router. Black Chancery is used for titles, section headings, prominent player names, and button labels; Lato Regular is used for instructions, descriptions, supporting labels, and statistics. Lato Bold and Lato Black are available for emphasis and score values.
+
+## Project structure
+
+| Path                         | Purpose                                                                |
+| ---------------------------- | ---------------------------------------------------------------------- |
+| `src/app/`                   | Home, setup, game, highscores, rules, credits, and router layout       |
+| `src/components/royal/`      | Shared royal buttons, panels, headers, backgrounds, and floating cards |
+| `src/components/game/`       | Shuffle-and-deal visual overlay                                        |
+| `src/content/`               | Rules copy and fill-in credit placeholders                             |
+| `src/game/`                  | UI-only deal animation state and local game history                    |
+| `src/theme/`                 | Palette, gradients, font scale, spacing, and card image map            |
+| `shared/engine/`             | Pure TypeScript card rules and game state machine                      |
+| `bots/`                      | Local bot decisions using shared legal move rules                      |
+| `assets/cards/`              | Provided card faces and card backs                                     |
+| `assets/font/blackchancery/` | Provided Black Chancery TrueType font                                  |
 
 ## Project status
 

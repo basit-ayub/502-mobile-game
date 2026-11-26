@@ -1,31 +1,1155 @@
-// Offline table screen, round summary, demand sheet, and game-over flow.
+// Royal game table with local rules, bots, round summaries, and animations.
 import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useMemo, useState } from 'react';
-import { Alert, Image, Pressable, SafeAreaView, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
-import { applyAction, createGame, getPlayableCards, type Card, type Demand, type GameState, type Suit, type Rank } from '../../shared/engine';
+import { useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
+import {
+  Animated as NativeAnimated,
+  Image,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  View,
+  useWindowDimensions,
+} from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
+import Svg, { Circle, Path, Polygon } from 'react-native-svg';
+import {
+  applyAction,
+  createGame,
+  getPlayableCards,
+  type Card,
+  type Demand,
+  type GameState,
+  type Rank,
+  type Suit,
+} from '../../shared/engine';
 import { chooseAction } from '../../bots/bot';
+import { DealAnimation } from '../components/game/DealAnimation';
+import { RoyalButton } from '../components/royal/RoyalButton';
+import { RoyalHeader } from '../components/royal/RoyalHeader';
+import { RoyalPanel } from '../components/royal/RoyalPanel';
+import { RoyalText } from '../components/royal/RoyalText';
+import { ScreenBackground } from '../components/royal/ScreenBackground';
 import { cardBack, cardImage } from '../theme/cardImages';
 import { saveHistory } from '../game/history';
-const gold='#FFB830',teal='#2DE2C4',coral='#FF5A6A',bg='#0B1020';
-const suits:{suit:Suit;label:string}[]=[{suit:'S',label:'♠'},{suit:'H',label:'♥'},{suit:'D',label:'♦'},{suit:'C',label:'♣'}];
-function demandLabel(demand:Demand){return demand.type==='suit'?suits.find(x=>x.suit===demand.suit)?.label:demand.rank;}
-export default function Game(){const params=useLocalSearchParams<{count?:string;level?:'easy'|'medium'|'hard'}>();const count=Math.min(5,Math.max(1,Number(params.count)||1));const level=params.level||'medium';const [game,setGame]=useState<GameState>(()=>createGame([{id:'human',name:'You',isBot:false},...Array.from({length:count},(_,i)=>({id:`bot${i}`,name:count===1?'Dealer':`Seat ${i+2}`,isBot:true}))]));const [demandCard,setDemandCard]=useState<Card|null>(null);const [notice,setNotice]=useState('Your turn');const [selected,setSelected]=useState<string|null>(null);const {width}=useWindowDimensions();
- const current=game.players[game.currentIndex];const human=game.players.find(p=>p.id==='human')!;const playable=useMemo(()=>getPlayableCards(game,'human'),[game]);const myTurn=current?.id==='human'&&game.phase==='playing';
- useEffect(()=>{if(game.phase==='roundOver'||game.phase==='gameOver'){if(game.phase==='gameOver'){saveHistory({id:`${Date.now()}`,date:new Date().toISOString(),winner:game.players.find(p=>p.id===game.winnerId)?.name||'Winner',rounds:game.round,players:game.players.map(p=>({name:p.name,score:p.total}))});}return;}if(!current?.isBot)return;const timer=setTimeout(()=>{const action=chooseAction(game,current.id,level);const result=applyAction(game,action);if(result.ok){setGame(result.state);setNotice(result.state.pendingPenalty?`Counter with a ${result.state.pendingPenalty.kind==='draw2'?'2':'Ace'} or draw ${result.state.pendingPenalty.amount}`:result.state.pendingSkip?'Skip incoming: play an 8 to cancel':`${result.state.players[result.state.currentIndex]?.name}'s turn`);}},850);return()=>clearTimeout(timer);},[game,current,level]);
- function dispatch(action:Parameters<typeof applyAction>[1]){const result=applyAction(game,action);if(!result.ok){setNotice(result.reason);return;}setGame(result.state);setSelected(null);if(result.state.phase==='awaitingDemand')setNotice('Choose a demand');else if(result.state.pendingPenalty)setNotice(`Counter or draw ${result.state.pendingPenalty.amount}`);else if(result.state.pendingSkip)setNotice('Skip incoming: play an 8 to cancel');else setNotice(result.state.players[result.state.currentIndex]?.id==='human'?'Your turn':`${result.state.players[result.state.currentIndex]?.name}'s turn`);}
- function play(card:Card){if(!myTurn)return;if(!playable.some(c=>c.id===card.id)){setNotice('That card cannot be played now');return;}if(card.rank==='J'){setDemandCard(card);return;}dispatch({type:'PLAY_CARD',playerId:'human',cardId:card.id});}
- function chooseDemand(demand:Demand){if(!demandCard)return;const card=demandCard;setDemandCard(null);dispatch({type:'PLAY_CARD',playerId:'human',cardId:card.id,demand});}
- function restart(){Alert.alert('Restart game?','The current table will be cleared.',[{text:'Cancel',style:'cancel'},{text:'Restart',style:'destructive',onPress:()=>router.replace('/setup')}]);}
- const cardWidth=Math.max(53,Math.min(76,width*.18));
- if(game.phase==='gameOver')return <SafeAreaView style={s.safe}><View style={s.over}><Text style={s.kicker}>GAME OVER</Text><Text style={s.winner}>{game.players.find(p=>p.id===game.winnerId)?.name} wins</Text><Text style={s.muted}>After {game.round} rounds</Text><View style={s.standings}>{[...game.players].sort((a,b)=>a.total-b.total).map(p=><View style={s.scoreRow} key={p.id}><Text style={s.playerName}>{p.name}</Text><Text style={s.score}>{p.total}{p.eliminated?' · OUT':''}</Text></View>)}</View><Pressable style={s.primary} onPress={()=>router.replace('/setup')}><Text style={s.primaryText}>Play again</Text></Pressable><Pressable style={s.secondary} onPress={()=>router.replace('/')}><Text style={s.goldText}>Home</Text></Pressable><Pressable style={s.secondary} onPress={()=>router.push('/history')}><Text style={s.goldText}>View history</Text></Pressable></View></SafeAreaView>;
- return <SafeAreaView style={s.safe}><View style={s.header}><Pressable onPress={()=>router.replace('/')}><Text style={s.headerBtn}>‹ HOME</Text></Pressable><Text style={s.round}>ROUND {game.round}</Text><Pressable onPress={restart}><Text style={s.headerBtn}>•••</Text></Pressable></View><ScrollView contentContainerStyle={s.page}>
- <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.seats}>{game.players.filter(p=>p.id!=='human').map((p,i)=><View key={p.id} style={[s.seat,current?.id===p.id&&s.activeSeat,p.eliminated&&s.outSeat]}><View style={s.seatTop}><Text style={s.avatar}>{['✦','◈','✧','◇','✣'][i]}</Text><Text style={s.seatName}>{p.name}</Text></View><View style={s.seatMeta}><Image source={cardBack} style={s.backCard}/><Text style={s.small}>{p.hand.length}</Text><Text style={s.small}> · {p.total}</Text></View>{p.eliminated&&<Text style={s.outTag}>OUT</Text>}</View>)}</ScrollView>
- <View style={s.banner}><Text style={s.bannerText}>{game.pendingPenalty?`Counter with a ${game.pendingPenalty.kind==='draw2'?'2':'Ace'} or draw ${game.pendingPenalty.amount}`:game.pendingSkip?'Skip incoming · play an 8 to cancel':game.demand?`Demand: ${demandLabel(game.demand)}`:notice}</Text></View>
- <View style={s.table}><Pressable disabled={!myTurn||playable.length>0} onPress={()=>dispatch({type:'DRAW',playerId:'human'})} style={[s.pileWrap,(!myTurn||playable.length>0)&&{opacity:.4}]}><Image source={cardBack} style={[s.pile,{width:cardWidth*1.12,height:cardWidth*1.58}]}/><Text style={s.pileLabel}>{game.pendingPenalty?`+${game.pendingPenalty.amount}`:'DRAW'}</Text></Pressable><View style={s.pileWrap}><Image source={cardImage(game.discardPile.at(-1)!)} style={{width:cardWidth*1.12,height:cardWidth*1.58}}/><Text style={s.pileLabel}>DISCARD</Text></View></View>
- <View style={s.tableHint}><Text style={s.muted}>{myTurn?(playable.length?'Choose a glowing card':'No match · draw one card'):`${current?.name??'Waiting'} is playing`}</Text></View>
- <View style={s.handHeading}><Text style={s.handTitle}>YOUR HAND</Text><Text style={s.muted}>{human.hand.length} cards</Text></View><ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.hand}>{human.hand.map(card=>{const can=playable.some(c=>c.id===card.id);const active=selected===card.id;return <Pressable key={card.id} onPress={()=>{setSelected(card.id);play(card);}} style={[s.cardSlot,{width:cardWidth},!can&&myTurn&&s.dim,active&&s.lift]}><Image source={cardImage(card)} style={{width:cardWidth,height:cardWidth*1.5}} resizeMode="contain"/><View style={[s.tag,card.id==='AS'||card.id==='7H'?{backgroundColor:coral}:card.rank==='2'||card.rank==='8'?{backgroundColor:'#8d5cf6'}:{backgroundColor:teal}]}><Text style={s.tagText}>{card.id==='7H'?'★':card.id==='AS'?'+5':card.rank==='2'?'+2':card.rank==='8'?'↷':card.rank==='J'?'W':''}</Text></View></Pressable>})}</ScrollView>
- {game.phase==='roundOver'&&game.roundResult&&<View style={s.modal}><Text style={s.kicker}>ROUND {game.round} COMPLETE</Text><Text style={s.modalTitle}>{game.players.find(p=>p.id===game.roundResult?.winnerId)?.name} {game.roundResult.reason==='sevenHearts'?'played 7♥':'emptied their hand'}</Text><ScrollView style={{maxHeight:180}}>{game.players.map(p=><View key={p.id} style={s.scoreRow}><Text style={s.playerName}>{p.name}</Text><Text style={s.score}>+{game.roundResult?.pointsGained[p.id]}  →  {p.total}</Text></View>)}</ScrollView><Pressable style={s.primary} onPress={()=>dispatch({type:'NEXT_ROUND'})}><Text style={s.primaryText}>Next round</Text></Pressable></View>}
- </ScrollView>{demandCard&&<View style={s.demandOverlay}><View style={s.demandCard}><Text style={s.modalTitle}>Name your demand</Text><Text style={s.muted}>Choose a suit or value for the next player.</Text><View style={s.suitRow}>{suits.map(x=><Pressable key={x.suit} style={s.suitButton} onPress={()=>chooseDemand({type:'suit',suit:x.suit})}><Text style={s.suitText}>{x.label}</Text></Pressable>)}</View><Text style={s.label}>OR VALUE</Text><View style={s.rankRow}>{(['A','2','3','4','5','6','7','8','9','10','Q','K'] as Rank[]).map(rank=><Pressable key={rank} style={s.rankButton} onPress={()=>chooseDemand({type:'rank',rank})}><Text style={s.rankText}>{rank}</Text></Pressable>)}</View><Pressable onPress={()=>setDemandCard(null)}><Text style={s.cancel}>Cancel</Text></Pressable></View></View>}</SafeAreaView>;
+import { useDealAnimation } from '../game/useDealAnimation';
+import { colors, fontSizes, gradients, radii, spacing } from '../theme';
+
+const suits: { suit: Suit; label: string }[] = [
+  { suit: 'S', label: '♠' },
+  { suit: 'H', label: '♥' },
+  { suit: 'D', label: '♦' },
+  { suit: 'C', label: '♣' },
+];
+
+const ranks: Rank[] = [
+  'A',
+  '2',
+  '3',
+  '4',
+  '5',
+  '6',
+  '7',
+  '8',
+  '9',
+  '10',
+  'Q',
+  'K',
+];
+
+function demandLabel(demand: Demand) {
+  return demand.type === 'suit'
+    ? suits.find((item) => item.suit === demand.suit)?.label
+    : demand.rank;
 }
-const s=StyleSheet.create({safe:{flex:1,backgroundColor:bg},header:{height:48,paddingHorizontal:20,flexDirection:'row',alignItems:'center',justifyContent:'space-between'},headerBtn:{color:'#9da6be',fontWeight:'800',fontSize:12},round:{color:gold,fontSize:11,fontWeight:'900',letterSpacing:2},page:{paddingHorizontal:16,paddingBottom:28},seats:{gap:8,paddingVertical:14},seat:{minWidth:112,backgroundColor:'#151d32',borderRadius:14,borderWidth:1,borderColor:'#27314d',padding:10},activeSeat:{borderColor:gold},outSeat:{opacity:.4},seatTop:{flexDirection:'row',alignItems:'center',gap:6},avatar:{color:gold,fontSize:16},seatName:{color:'white',fontSize:12,fontWeight:'700'},seatMeta:{flexDirection:'row',alignItems:'center',marginTop:5},backCard:{width:16,height:23,resizeMode:'contain'},small:{color:'#8c96b2',fontSize:11},outTag:{position:'absolute',right:6,top:4,color:coral,fontSize:8,fontWeight:'900'},banner:{alignSelf:'center',backgroundColor:'#1c2540',borderWidth:1,borderColor:'#36415e',borderRadius:16,paddingHorizontal:16,paddingVertical:10,marginVertical:15},bannerText:{color:'#e4e8f1',fontSize:13,fontWeight:'700'},table:{height:widthSafe(245),flexDirection:'row',justifyContent:'center',alignItems:'center',gap:30,backgroundColor:'#10172a',borderRadius:26,borderWidth:1,borderColor:'#242e48'},pileWrap:{alignItems:'center',gap:7},pile:{resizeMode:'contain'},pileLabel:{color:'#737f9c',fontSize:9,fontWeight:'900',letterSpacing:1},tableHint:{alignItems:'center',paddingVertical:14},muted:{color:'#8791ac',fontSize:12},handHeading:{flexDirection:'row',justifyContent:'space-between',alignItems:'center',marginTop:10,marginBottom:10},handTitle:{color:'white',fontSize:12,fontWeight:'900',letterSpacing:1.3},hand:{gap:8,paddingVertical:8,paddingHorizontal:2},cardSlot:{position:'relative'},dim:{opacity:.35},lift:{transform:[{translateY:-9}]},tag:{position:'absolute',left:2,top:3,minWidth:19,height:19,borderRadius:6,alignItems:'center',justifyContent:'center'},tagText:{fontSize:9,color:'#09101e',fontWeight:'900'},modal:{position:'absolute',left:0,right:0,bottom:16,backgroundColor:'#1a2238',borderRadius:22,borderColor:'#3a4562',borderWidth:1,padding:20},kicker:{color:gold,fontWeight:'900',fontSize:11,letterSpacing:2},modalTitle:{color:'white',fontSize:20,fontWeight:'800',marginVertical:10},scoreRow:{flexDirection:'row',justifyContent:'space-between',paddingVertical:8,borderBottomWidth:1,borderBottomColor:'#2a3450'},playerName:{color:'#d7ddec',fontWeight:'600'},score:{color:teal,fontWeight:'800'},primary:{backgroundColor:gold,borderRadius:14,padding:16,alignItems:'center',marginTop:14},primaryText:{color:bg,fontWeight:'900'},secondary:{padding:15,alignItems:'center'},goldText:{color:gold,fontWeight:'800'},over:{flex:1,justifyContent:'center',padding:25},winner:{color:'white',fontSize:38,fontWeight:'900',marginTop:10},standings:{backgroundColor:'#151d32',borderRadius:16,paddingHorizontal:15,marginTop:28},demandOverlay:{position:'absolute',left:0,right:0,top:0,bottom:0,backgroundColor:'#0009',justifyContent:'flex-end'},demandCard:{backgroundColor:'#182139',padding:22,borderTopLeftRadius:26,borderTopRightRadius:26},suitRow:{flexDirection:'row',justifyContent:'space-between',marginVertical:16},suitButton:{width:60,height:54,backgroundColor:'#222d49',borderRadius:14,alignItems:'center',justifyContent:'center'},suitText:{color:'white',fontSize:26},label:{color:'#8993af',fontSize:10,letterSpacing:1,marginVertical:6},rankRow:{flexDirection:'row',flexWrap:'wrap',gap:6},rankButton:{backgroundColor:'#222d49',paddingVertical:10,paddingHorizontal:11,borderRadius:9},rankText:{color:'white',fontWeight:'700'},cancel:{color:'#9ba5bd',textAlign:'center',padding:16}});
-function widthSafe(n:number){return n;}
+
+function TableCrest() {
+  return (
+    <Svg
+      pointerEvents="none"
+      width="100%"
+      height="100%"
+      viewBox="0 0 320 220"
+      style={styles.crest}
+    >
+      <Circle
+        cx="160"
+        cy="110"
+        r="96"
+        stroke={colors.primaryDark}
+        strokeWidth="2"
+        fill="none"
+      />
+      <Circle
+        cx="160"
+        cy="110"
+        r="82"
+        stroke={colors.divider}
+        strokeWidth="1"
+        fill="none"
+      />
+      <Path
+        d="M160 30 C175 70 205 95 240 110 C205 125 175 150 160 190 C145 150 115 125 80 110 C115 95 145 70 160 30Z"
+        fill="none"
+        stroke={colors.primaryDark}
+        strokeWidth="1.5"
+      />
+      <Polygon
+        points="160,94 176,110 160,126 144,110"
+        fill={colors.primaryDark}
+      />
+    </Svg>
+  );
+}
+
+function PlayerMedallion({
+  name,
+  total,
+  cardCount,
+  active,
+  eliminated,
+  onTargetLayout,
+}: {
+  name: string;
+  total: number;
+  cardCount: number;
+  active: boolean;
+  eliminated: boolean;
+  onTargetLayout: (target: ComponentRef<typeof View> | null) => void;
+}) {
+  const progress = Math.min(100, (total / 502) * 100);
+  const panelRef = useRef<ComponentRef<typeof View> | null>(null);
+
+  return (
+    <View
+      ref={panelRef}
+      onLayout={() => onTargetLayout(panelRef.current)}
+    >
+      <RoyalPanel
+        style={[
+          styles.seat,
+          active && styles.activeSeat,
+          eliminated && styles.eliminatedSeat,
+        ]}
+        contentStyle={styles.seatContent}
+      >
+        {active && (
+          <RoyalText
+            variant="display"
+            style={styles.turnMark}
+          >
+            ♛
+          </RoyalText>
+        )}
+        {eliminated && (
+          <RoyalText
+            variant="display"
+            style={styles.outMark}
+          >
+            OUT
+          </RoyalText>
+        )}
+        <RoyalText
+          variant="display"
+          numberOfLines={1}
+          style={styles.seatName}
+        >
+          {name}
+        </RoyalText>
+        <View style={styles.seatCards}>
+          <Image
+            source={cardBack}
+            style={styles.backCard}
+          />
+          <RoyalText style={styles.cardCount}>{cardCount}</RoyalText>
+        </View>
+        <RoyalText
+          weight="black"
+          style={styles.seatScore}
+        >
+          {total}
+        </RoyalText>
+        <View style={styles.progressTrack}>
+          <LinearGradient
+            colors={gradients.buttonGold}
+            style={[styles.progressFill, { width: `${progress}%` }]}
+          />
+        </View>
+      </RoyalPanel>
+    </View>
+  );
+}
+
+export default function GameScreen() {
+  const params = useLocalSearchParams<{
+    count?: string;
+    level?: 'easy' | 'medium' | 'hard';
+    name?: string;
+  }>();
+  const botCount = Math.min(5, Math.max(1, Number(params.count) || 1));
+  const difficulty = params.level || 'medium';
+  const playerName =
+    typeof params.name === 'string' && /^[\p{L}]{2,15}$/u.test(params.name)
+      ? params.name
+      : 'Player';
+  const [game, setGame] = useState<GameState>(() =>
+    createGame([
+      { id: 'human', name: playerName, isBot: false },
+      ...Array.from({ length: botCount }, (_, index) => ({
+        id: `bot${index}`,
+        name: botCount === 1 ? 'Dealer' : `Seat ${index + 2}`,
+        isBot: true,
+      })),
+    ]),
+  );
+  const [demandCard, setDemandCard] = useState<Card | null>(null);
+  const [notice, setNotice] = useState('Your turn');
+  const [shakingCard, setShakingCard] = useState<string | null>(null);
+  const [shakeX] = useState(() => new NativeAnimated.Value(0));
+  const [showMenu, setShowMenu] = useState(false);
+  const [showRestartConfirmation, setShowRestartConfirmation] = useState(false);
+  const [dealCycle, setDealCycle] = useState(0);
+  const [dealTargets, setDealTargets] = useState<
+    Record<string, { x: number; y: number }>
+  >({});
+  const gameRootRef = useRef<ComponentRef<typeof View> | null>(null);
+  const handTargetRef = useRef<ComponentRef<typeof View> | null>(null);
+  const discardTargetRef = useRef<ComponentRef<typeof View> | null>(null);
+  const { width } = useWindowDimensions();
+  const currentPlayer = game.players[game.currentIndex];
+  const human = game.players.find((player) => player.id === 'human')!;
+  const playable = useMemo(() => getPlayableCards(game, 'human'), [game]);
+  const { isDealing, dealtCount, skipDeal } = useDealAnimation(
+    game.round,
+    game.players,
+    dealCycle,
+  );
+  const isHumanTurn =
+    currentPlayer?.id === 'human' && game.phase === 'playing' && !isDealing;
+  const cardWidth = Math.max(54, Math.min(78, width * 0.18));
+  const visibleHumanCards = isDealing
+    ? human.hand.slice(0, dealtCount.human ?? 0)
+    : human.hand;
+
+  useEffect(() => {
+    if (isDealing || game.phase === 'roundOver' || game.phase === 'gameOver') {
+      return;
+    }
+    if (!currentPlayer?.isBot) return;
+
+    const timer = setTimeout(() => {
+      const action = chooseAction(game, currentPlayer.id, difficulty);
+      const result = applyAction(game, action);
+      if (!result.ok) return;
+
+      setGame(result.state);
+      setNotice(
+        result.state.pendingPenalty
+          ? `Counter or draw ${result.state.pendingPenalty.amount}`
+          : result.state.pendingSkip
+            ? 'Skip incoming · counter with an 8'
+            : `${result.state.players[result.state.currentIndex]?.name}'s turn`,
+      );
+    }, 850);
+
+    return () => clearTimeout(timer);
+  }, [currentPlayer, difficulty, game, isDealing]);
+
+  useEffect(() => {
+    if (game.phase !== 'gameOver') return;
+    saveHistory({
+      id: `${Date.now()}`,
+      date: new Date().toISOString(),
+      winner:
+        game.players.find((player) => player.id === game.winnerId)?.name ??
+        'Winner',
+      rounds: game.round,
+      players: game.players.map((player) => ({
+        name: player.name,
+        score: player.total,
+      })),
+    });
+  }, [game]);
+
+  function dispatch(action: Parameters<typeof applyAction>[1]) {
+    if (isDealing) return;
+    const result = applyAction(game, action);
+    if (!result.ok) {
+      setNotice(result.reason);
+      return;
+    }
+
+    setGame(result.state);
+    if (result.state.phase === 'awaitingDemand') {
+      setNotice('Choose a demand');
+    } else if (result.state.pendingPenalty) {
+      setNotice(`Counter or draw ${result.state.pendingPenalty.amount}`);
+    } else if (result.state.pendingSkip) {
+      setNotice('Skip incoming · counter with an 8');
+    } else {
+      setNotice(
+        result.state.players[result.state.currentIndex]?.id === 'human'
+          ? 'Your turn'
+          : `${result.state.players[result.state.currentIndex]?.name}'s turn`,
+      );
+    }
+  }
+
+  function rejectMove(cardId: string) {
+    setNotice('Cannot play this move');
+    setShakingCard(cardId);
+    shakeX.setValue(0);
+    NativeAnimated.sequence([
+      NativeAnimated.timing(shakeX, {
+        toValue: 9,
+        duration: 45,
+        useNativeDriver: true,
+      }),
+      NativeAnimated.timing(shakeX, {
+        toValue: -9,
+        duration: 65,
+        useNativeDriver: true,
+      }),
+      NativeAnimated.timing(shakeX, {
+        toValue: 7,
+        duration: 55,
+        useNativeDriver: true,
+      }),
+      NativeAnimated.timing(shakeX, {
+        toValue: -5,
+        duration: 50,
+        useNativeDriver: true,
+      }),
+      NativeAnimated.timing(shakeX, {
+        toValue: 0,
+        duration: 45,
+        useNativeDriver: true,
+      }),
+    ]).start(() => setShakingCard(null));
+  }
+
+  function playCard(card: Card) {
+    if (!isHumanTurn || !playable.some((item) => item.id === card.id)) {
+      rejectMove(card.id);
+      return;
+    }
+    if (card.rank === 'J') {
+      setDemandCard(card);
+      return;
+    }
+    dispatch({ type: 'PLAY_CARD', playerId: human.id, cardId: card.id });
+  }
+
+  function chooseDemand(demand: Demand) {
+    if (!demandCard) return;
+    const card = demandCard;
+    setDemandCard(null);
+    dispatch({
+      type: 'PLAY_CARD',
+      playerId: human.id,
+      cardId: card.id,
+      demand,
+    });
+  }
+
+  function restartGame() {
+    setShowRestartConfirmation(false);
+    startFreshGame();
+  }
+
+  function startFreshGame() {
+    setGame(
+      createGame(
+        game.players.map((player) => ({
+          id: player.id,
+          name: player.name,
+          isBot: player.isBot,
+        })),
+      ),
+    );
+    setDealCycle((cycle) => cycle + 1);
+    setNotice('Your turn');
+    setDemandCard(null);
+  }
+
+  function measureDealTarget(
+    playerId: string,
+    target: ComponentRef<typeof View> | null,
+  ) {
+    if (!target) return;
+
+    target.measureInWindow((x, y, targetWidth, targetHeight) => {
+      gameRootRef.current?.measureInWindow((rootX, rootY) => {
+        setDealTargets((current) => ({
+          ...current,
+          [playerId]: {
+            x: x - rootX + targetWidth / 2,
+            y: y - rootY + targetHeight / 2,
+          },
+        }));
+      });
+    });
+  }
+
+  function renderThreat() {
+    if (notice === 'Cannot play this move') return notice;
+    if (game.pendingPenalty) {
+      return `Counter with a ${game.pendingPenalty.kind === 'draw2' ? '2' : 'Ace'} or draw ${game.pendingPenalty.amount}`;
+    }
+    if (game.pendingSkip) return 'Skip incoming · play an 8 to cancel';
+    if (game.demand) return `Demand: ${demandLabel(game.demand)}`;
+    if (isDealing) return 'The cards are being dealt';
+    return notice;
+  }
+
+  if (game.phase === 'gameOver') {
+    const winner = game.players.find((player) => player.id === game.winnerId);
+
+    return (
+      <ScreenBackground contentStyle={styles.centeredScreen}>
+        <RoyalHeader title="Game Over" />
+        <RoyalPanel style={styles.resultPanel}>
+          <View style={styles.crownWrap}>
+            <Svg
+              width={86}
+              height={60}
+              viewBox="0 0 86 60"
+            >
+              <Path
+                d="M8 45 L3 17 L24 32 L43 5 L62 32 L83 17 L78 45 Z"
+                fill={colors.primary}
+              />
+              <Path
+                d="M8 51 H78"
+                stroke={colors.primaryLight}
+                strokeWidth="4"
+              />
+            </Svg>
+          </View>
+          <RoyalText
+            variant="display"
+            style={styles.winnerTitle}
+          >
+            {winner?.name} wins
+          </RoyalText>
+          <RoyalText style={styles.resultSubtitle}>
+            {game.round} rounds played
+          </RoyalText>
+          <View style={styles.standings}>
+            {[...game.players]
+              .sort((first, second) => first.total - second.total)
+              .map((player) => (
+                <View
+                  key={player.id}
+                  style={styles.scoreRow}
+                >
+                  <RoyalText
+                    variant="display"
+                    style={styles.playerName}
+                  >
+                    {player.name}
+                  </RoyalText>
+                  <RoyalText
+                    weight="black"
+                    style={styles.finalScore}
+                  >
+                    {player.total}
+                    {player.eliminated ? ' · OUT' : ''}
+                  </RoyalText>
+                </View>
+              ))}
+          </View>
+        </RoyalPanel>
+        <View style={styles.resultActions}>
+          <RoyalButton
+            label="Play Again"
+            onPress={startFreshGame}
+          />
+          <RoyalButton
+            label="Home"
+            variant="secondary"
+            onPress={() => router.replace('/')}
+          />
+          <RoyalButton
+            label="Highscores"
+            variant="gold"
+            onPress={() => router.push('/history')}
+          />
+        </View>
+      </ScreenBackground>
+    );
+  }
+
+  return (
+    <ScreenBackground contentStyle={styles.gameScreen}>
+      <View
+        ref={gameRootRef}
+        style={styles.root}
+      >
+        <View style={styles.header}>
+          <RoyalButton
+            label="Home"
+            size="small"
+            width={90}
+            variant="secondary"
+            onPress={() => router.replace('/')}
+          />
+          <RoyalText
+            variant="display"
+            style={styles.round}
+          >
+            Round {game.round}
+          </RoyalText>
+          <RoyalButton
+            label="•••"
+            size="small"
+            width={68}
+            variant="gold"
+            accessibilityLabel="Game menu"
+            onPress={() => setShowMenu(true)}
+          />
+        </View>
+
+        <ScrollView
+          style={styles.gameScroll}
+          contentContainerStyle={styles.gameContent}
+          showsVerticalScrollIndicator={false}
+        >
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.seats}
+          >
+            {game.players
+              .filter((player) => player.id !== 'human')
+              .map((player) => (
+                <PlayerMedallion
+                  key={player.id}
+                  name={player.name}
+                  total={player.total}
+                  cardCount={
+                    isDealing
+                      ? (dealtCount[player.id] ?? 0)
+                      : player.hand.length
+                  }
+                  active={currentPlayer?.id === player.id}
+                  eliminated={player.eliminated}
+                  onTargetLayout={(target) =>
+                    measureDealTarget(player.id, target)
+                  }
+                />
+              ))}
+          </ScrollView>
+
+          <RoyalPanel
+            style={styles.ribbonFrame}
+            contentStyle={styles.ribbon}
+          >
+            <RoyalText
+              style={[
+                styles.ribbonText,
+                notice === 'Cannot play this move' && styles.errorText,
+              ]}
+            >
+              {renderThreat()}
+            </RoyalText>
+          </RoyalPanel>
+
+          <View style={styles.table}>
+            <TableCrest />
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={
+                game.pendingPenalty
+                  ? `Draw ${game.pendingPenalty.amount} cards`
+                  : 'Draw a card'
+              }
+              disabled={isDealing || !isHumanTurn || playable.length > 0}
+              onPress={() => dispatch({ type: 'DRAW', playerId: human.id })}
+              style={styles.pile}
+            >
+              <Image
+                source={cardBack}
+                style={[
+                  styles.pileImage,
+                  { width: cardWidth * 1.12, height: cardWidth * 1.58 },
+                ]}
+              />
+              <RoyalText style={styles.pileLabel}>
+                {game.pendingPenalty
+                  ? `+${game.pendingPenalty.amount}`
+                  : 'DRAW'}
+              </RoyalText>
+            </Pressable>
+            <View style={styles.pile}>
+              <View
+                ref={discardTargetRef}
+                onLayout={() =>
+                  measureDealTarget('discard', discardTargetRef.current)
+                }
+                style={styles.discardFrame}
+              >
+                <Image
+                  source={cardImage(game.discardPile.at(-1)!)}
+                  style={{ width: cardWidth * 1.12, height: cardWidth * 1.58 }}
+                />
+              </View>
+              <RoyalText style={styles.pileLabel}>DISCARD</RoyalText>
+            </View>
+          </View>
+
+          <RoyalText style={styles.handHeading}>
+            {isDealing
+              ? 'Cards are being dealt'
+              : isHumanTurn
+                ? playable.length > 0
+                  ? 'Tap a card to play'
+                  : 'No match · draw one card'
+                : `${currentPlayer?.name ?? 'Waiting'} is playing`}
+          </RoyalText>
+
+          <View
+            ref={handTargetRef}
+            onLayout={() => measureDealTarget('human', handTargetRef.current)}
+            style={styles.handArea}
+          >
+            <View style={styles.handHeader}>
+              <RoyalText
+                variant="display"
+                style={styles.handTitle}
+              >
+                {human.name}
+              </RoyalText>
+              <RoyalText style={styles.handCount}>
+                {isDealing ? (dealtCount.human ?? 0) : human.hand.length} cards
+              </RoyalText>
+            </View>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.hand}
+            >
+              {visibleHumanCards.map((card) => (
+                <NativeAnimated.View
+                  key={card.id}
+                  style={[
+                    styles.cardSlot,
+                    { width: cardWidth },
+                    shakingCard === card.id && {
+                      transform: [{ translateX: shakeX }],
+                    },
+                  ]}
+                >
+                  <Pressable
+                    disabled={isDealing}
+                    onPress={() => playCard(card)}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Play ${card.rank} of ${card.suit}`}
+                  >
+                    <Image
+                      source={cardImage(card)}
+                      style={{ width: cardWidth, height: cardWidth * 1.5 }}
+                      resizeMode="contain"
+                    />
+                  </Pressable>
+                </NativeAnimated.View>
+              ))}
+            </ScrollView>
+          </View>
+        </ScrollView>
+
+        {isDealing && (
+          <DealAnimation
+            players={game.players}
+            targets={dealTargets}
+            starterCard={game.discardPile.at(-1)!}
+            onSkip={skipDeal}
+          />
+        )}
+
+        {game.phase === 'roundOver' && game.roundResult && (
+          <View style={styles.modalOverlay}>
+            <RoyalPanel style={styles.summaryPanel}>
+              <RoyalHeader
+                compact
+                title={`Round ${game.round} Complete`}
+              />
+              <RoyalText
+                variant="display"
+                style={styles.summaryTitle}
+              >
+                {
+                  game.players.find(
+                    (player) => player.id === game.roundResult?.winnerId,
+                  )?.name
+                }{' '}
+                {game.roundResult.reason === 'sevenHearts'
+                  ? 'played 7♥'
+                  : 'emptied their hand'}
+              </RoyalText>
+              <ScrollView style={styles.summaryRoster}>
+                {game.players.map((player) => (
+                  <View
+                    key={player.id}
+                    style={styles.summaryPlayer}
+                  >
+                    <View style={styles.scoreRow}>
+                      <RoyalText
+                        variant="display"
+                        style={styles.playerName}
+                      >
+                        {player.name}
+                      </RoyalText>
+                      <RoyalText
+                        weight="black"
+                        style={styles.finalScore}
+                      >
+                        +{game.roundResult?.pointsGained[player.id]} →{' '}
+                        {player.total}
+                      </RoyalText>
+                    </View>
+                    <ScrollView
+                      horizontal
+                      showsHorizontalScrollIndicator={false}
+                      contentContainerStyle={styles.remainingCards}
+                    >
+                      {player.hand.map((card) => (
+                        <Image
+                          key={card.id}
+                          source={cardImage(card)}
+                          style={styles.remainingCard}
+                          resizeMode="contain"
+                        />
+                      ))}
+                    </ScrollView>
+                  </View>
+                ))}
+              </ScrollView>
+              <View style={styles.summaryActions}>
+                <RoyalButton
+                  label="Next Round"
+                  onPress={() => dispatch({ type: 'NEXT_ROUND' })}
+                />
+              </View>
+            </RoyalPanel>
+          </View>
+        )}
+
+        {demandCard && (
+          <View style={styles.modalOverlay}>
+            <RoyalPanel
+              style={styles.demandPanel}
+              contentStyle={styles.demandContent}
+            >
+              <RoyalHeader
+                compact
+                title="Choose a Demand"
+              />
+              <RoyalText style={styles.modalDescription}>
+                Name a suit or rank for the next player.
+              </RoyalText>
+              <View style={styles.optionRow}>
+                {suits.map((item) => (
+                  <RoyalButton
+                    key={item.suit}
+                    label={item.label}
+                    size="small"
+                    width={58}
+                    variant="secondary"
+                    onPress={() =>
+                      chooseDemand({ type: 'suit', suit: item.suit })
+                    }
+                  />
+                ))}
+              </View>
+              <RoyalText style={styles.orLabel}>Or choose a rank</RoyalText>
+              <View style={styles.rankOptions}>
+                {ranks.map((rank) => (
+                  <RoyalButton
+                    key={rank}
+                    label={rank}
+                    size="small"
+                    width={54}
+                    variant="gold"
+                    onPress={() => chooseDemand({ type: 'rank', rank })}
+                  />
+                ))}
+              </View>
+              <RoyalButton
+                label="Cancel"
+                variant="secondary"
+                onPress={() => setDemandCard(null)}
+              />
+            </RoyalPanel>
+          </View>
+        )}
+
+        {showMenu && (
+          <View style={styles.modalOverlay}>
+            <RoyalPanel style={styles.menuPanel}>
+              <RoyalHeader
+                compact
+                title="Table Menu"
+              />
+              <View style={styles.menuActions}>
+                <RoyalButton
+                  label="Restart Game"
+                  variant="danger"
+                  onPress={() => {
+                    setShowMenu(false);
+                    setShowRestartConfirmation(true);
+                  }}
+                />
+                <RoyalButton
+                  label="Quit to Home"
+                  variant="secondary"
+                  onPress={() => router.replace('/')}
+                />
+                <RoyalButton
+                  label="Close"
+                  variant="gold"
+                  onPress={() => setShowMenu(false)}
+                />
+              </View>
+            </RoyalPanel>
+          </View>
+        )}
+
+        {showRestartConfirmation && (
+          <View style={styles.modalOverlay}>
+            <RoyalPanel style={styles.menuPanel}>
+              <RoyalHeader
+                compact
+                title="Restart Game?"
+              />
+              <RoyalText style={styles.modalDescription}>
+                The current table will be cleared.
+              </RoyalText>
+              <View style={styles.menuActions}>
+                <RoyalButton
+                  label="Restart"
+                  variant="danger"
+                  onPress={restartGame}
+                />
+                <RoyalButton
+                  label="Cancel"
+                  variant="secondary"
+                  onPress={() => setShowRestartConfirmation(false)}
+                />
+              </View>
+            </RoyalPanel>
+          </View>
+        )}
+      </View>
+    </ScreenBackground>
+  );
+}
+
+const styles = StyleSheet.create({
+  root: {
+    flex: 1,
+  },
+  centeredScreen: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: spacing.medium,
+    paddingVertical: spacing.large,
+  },
+  resultPanel: {
+    width: '100%',
+    maxWidth: 520,
+  },
+  crownWrap: {
+    alignItems: 'center',
+    marginBottom: spacing.small,
+  },
+  winnerTitle: {
+    color: colors.primaryLight,
+    fontSize: fontSizes.heading + 8,
+    textAlign: 'center',
+  },
+  resultSubtitle: {
+    color: colors.textMuted,
+    fontSize: fontSizes.body,
+    textAlign: 'center',
+    marginTop: spacing.small,
+  },
+  standings: {
+    marginTop: spacing.medium,
+  },
+  scoreRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    gap: spacing.small,
+    paddingVertical: spacing.small,
+  },
+  playerName: {
+    color: colors.text,
+    fontSize: fontSizes.body,
+    flexShrink: 1,
+  },
+  finalScore: {
+    color: colors.scoreHighlight,
+    fontSize: fontSizes.number,
+  },
+  resultActions: {
+    alignItems: 'center',
+    gap: spacing.small,
+    marginTop: spacing.medium,
+  },
+  gameScreen: {
+    paddingHorizontal: spacing.small,
+  },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: spacing.small,
+    paddingVertical: spacing.small,
+  },
+  round: {
+    color: colors.primaryLight,
+    fontSize: fontSizes.number,
+  },
+  gameScroll: {
+    flex: 1,
+  },
+  gameContent: {
+    alignItems: 'center',
+    paddingHorizontal: spacing.small,
+    paddingBottom: spacing.large,
+  },
+  seats: {
+    width: '100%',
+    justifyContent: 'center',
+    gap: spacing.small,
+    paddingVertical: spacing.small,
+  },
+  seat: {
+    minWidth: 124,
+    flexGrow: 1,
+    maxWidth: 180,
+  },
+  seatContent: {
+    alignItems: 'center',
+    paddingHorizontal: spacing.small,
+    paddingVertical: spacing.small,
+    minHeight: 142,
+    gap: spacing.tiny,
+  },
+  activeSeat: {
+    opacity: 1,
+  },
+  eliminatedSeat: {
+    opacity: 0.56,
+  },
+  turnMark: {
+    position: 'absolute',
+    top: 2,
+    right: spacing.small,
+    color: colors.primaryLight,
+    fontSize: fontSizes.body,
+  },
+  outMark: {
+    position: 'absolute',
+    top: 2,
+    right: spacing.small,
+    color: colors.danger,
+    fontSize: fontSizes.body,
+  },
+  seatName: {
+    maxWidth: 145,
+    color: colors.text,
+    textAlign: 'center',
+    fontSize: fontSizes.body,
+  },
+  seatCards: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.tiny,
+  },
+  backCard: {
+    width: 22,
+    height: 32,
+    resizeMode: 'contain',
+  },
+  cardCount: {
+    color: colors.text,
+    fontSize: fontSizes.number,
+  },
+  seatScore: {
+    color: colors.scoreHighlight,
+    fontSize: fontSizes.number,
+  },
+  progressTrack: {
+    width: '100%',
+    height: 7,
+    borderRadius: radii.pill,
+    overflow: 'hidden',
+    backgroundColor: colors.wine,
+    marginTop: spacing.tiny,
+  },
+  progressFill: {
+    height: '100%',
+    borderRadius: radii.pill,
+  },
+  ribbonFrame: {
+    width: '94%',
+    maxWidth: 580,
+    marginVertical: spacing.small,
+  },
+  ribbon: {
+    minHeight: 60,
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: spacing.small,
+  },
+  ribbonText: {
+    color: colors.text,
+    fontSize: fontSizes.body,
+    textAlign: 'center',
+  },
+  errorText: {
+    color: colors.textOnPrimary,
+  },
+  table: {
+    width: '100%',
+    maxWidth: 640,
+    minHeight: 252,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.extraLarge,
+    backgroundColor: colors.wine,
+    borderRadius: radii.large,
+    overflow: 'hidden',
+  },
+  crest: {
+    ...StyleSheet.absoluteFill,
+    opacity: 0.16,
+  },
+  pile: {
+    alignItems: 'center',
+    gap: spacing.small,
+  },
+  pileImage: {
+    resizeMode: 'contain',
+  },
+  pileLabel: {
+    color: colors.primaryLight,
+    fontSize: fontSizes.body,
+  },
+  discardFrame: {
+    borderRadius: radii.small,
+    overflow: 'hidden',
+  },
+  handHeading: {
+    color: colors.textMuted,
+    textAlign: 'center',
+    fontSize: fontSizes.body,
+    marginTop: spacing.medium,
+    marginBottom: spacing.small,
+  },
+  handHeader: {
+    width: '100%',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: spacing.small,
+  },
+  handArea: {
+    width: '100%',
+  },
+  handTitle: {
+    color: colors.primaryLight,
+    fontSize: fontSizes.heading,
+  },
+  handCount: {
+    color: colors.textMuted,
+    fontSize: fontSizes.body,
+  },
+  hand: {
+    gap: spacing.small,
+    paddingVertical: spacing.medium,
+    paddingHorizontal: spacing.small,
+  },
+  cardSlot: {
+    alignItems: 'center',
+  },
+  summaryPanel: {
+    width: '100%',
+    maxWidth: 560,
+    maxHeight: '92%',
+  },
+  summaryRoster: {
+    maxHeight: 320,
+  },
+  summaryPlayer: {
+    paddingTop: spacing.small,
+    paddingBottom: spacing.small,
+  },
+  remainingCards: {
+    gap: spacing.tiny,
+    paddingVertical: spacing.tiny,
+  },
+  remainingCard: {
+    width: 30,
+    height: 45,
+  },
+  summaryTitle: {
+    color: colors.text,
+    fontSize: fontSizes.heading,
+    textAlign: 'center',
+    marginBottom: spacing.medium,
+  },
+  summaryActions: {
+    alignItems: 'center',
+    marginTop: spacing.medium,
+  },
+  modalOverlay: {
+    ...StyleSheet.absoluteFill,
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: spacing.medium,
+    backgroundColor: colors.overlay,
+    zIndex: 30,
+  },
+  demandPanel: {
+    width: '100%',
+    maxWidth: 560,
+  },
+  demandContent: {
+    alignItems: 'center',
+    gap: spacing.medium,
+  },
+  modalDescription: {
+    color: colors.textMuted,
+    fontSize: fontSizes.body,
+    textAlign: 'center',
+  },
+  optionRow: {
+    width: '100%',
+    flexDirection: 'row',
+    justifyContent: 'center',
+    flexWrap: 'wrap',
+    gap: spacing.small,
+  },
+  orLabel: {
+    color: colors.primaryLight,
+    fontSize: fontSizes.body,
+  },
+  rankOptions: {
+    width: '100%',
+    flexDirection: 'row',
+    justifyContent: 'center',
+    flexWrap: 'wrap',
+    gap: spacing.small,
+  },
+  menuPanel: {
+    width: '100%',
+    maxWidth: 460,
+  },
+  menuActions: {
+    alignItems: 'center',
+    gap: spacing.medium,
+  },
+});

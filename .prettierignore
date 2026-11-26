@@ -1,0 +1,15 @@
+node_modules
+.expo
+dist
+assets
+# Core game rules are read-only for this presentation-only redesign.
+bots/**
+shared/engine/**
+coverage
+package-lock.json
+yarn.lock
+bun.lock
+design.md
+redesign.md
+502-game-spec.md
+done.md

@@ -14,6 +14,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { LinearGradient } from 'expo-linear-gradient';
 import { colors, gradients, radii, spacing } from '../../theme';
+import { useAppAudio } from '../audio/AppAudioProvider';
 import { RoyalText } from './RoyalText';
 
 export type ButtonVariant = 'primary' | 'secondary' | 'gold' | 'danger';
@@ -26,6 +27,7 @@ type RoyalButtonProps = {
   disabled?: boolean;
   width?: number;
   accessibilityLabel?: string;
+  playSoundOnPress?: boolean;
   style?: StyleProp<ViewStyle>;
 };
 
@@ -51,8 +53,10 @@ export function RoyalButton({
   disabled = false,
   width,
   accessibilityLabel,
+  playSoundOnPress = true,
   style,
 }: RoyalButtonProps) {
+  const { playButtonPress } = useAppAudio();
   const { width: screenWidth } = useWindowDimensions();
   const [pressed, setPressed] = useState(false);
   const scale = useSharedValue(1);
@@ -82,6 +86,11 @@ export function RoyalButton({
     scale.value = withSpring(1, { damping: 14, stiffness: 240 });
   }
 
+  function handlePress() {
+    if (playSoundOnPress) playButtonPress();
+    onPress();
+  }
+
   return (
     <Animated.View
       style={[
@@ -96,7 +105,7 @@ export function RoyalButton({
         accessibilityLabel={accessibilityLabel ?? label}
         accessibilityState={{ disabled }}
         disabled={disabled}
-        onPress={onPress}
+        onPress={handlePress}
         onPressIn={pressIn}
         onPressOut={pressOut}
       >

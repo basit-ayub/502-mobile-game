@@ -826,6 +826,7 @@ export default function GameScreen() {
                     size="small"
                     width={58}
                     variant="secondary"
+                    playSoundOnPress={false}
                     onPress={() =>
                       chooseDemand({ type: 'suit', suit: item.suit })
                     }
@@ -841,6 +842,7 @@ export default function GameScreen() {
                     size="small"
                     width={54}
                     variant="gold"
+                    playSoundOnPress={false}
                     onPress={() => chooseDemand({ type: 'rank', rank })}
                   />
                 ))}

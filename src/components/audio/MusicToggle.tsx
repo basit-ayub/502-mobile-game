@@ -4,7 +4,7 @@ import { useAppAudio } from './AppAudioProvider';
 import { RoyalText } from '../royal/RoyalText';
 
 export function MusicToggle() {
-  const { musicEnabled, toggleMusic } = useAppAudio();
+  const { musicEnabled, playButtonPress, toggleMusic } = useAppAudio();
 
   return (
     <Pressable
@@ -13,7 +13,10 @@ export function MusicToggle() {
         musicEnabled ? 'Stop background music' : 'Play background music'
       }
       accessibilityState={{ checked: musicEnabled }}
-      onPress={toggleMusic}
+      onPress={() => {
+        playButtonPress();
+        toggleMusic();
+      }}
       style={({ pressed }) => [styles.control, pressed && styles.pressed]}
     >
       <RoyalText

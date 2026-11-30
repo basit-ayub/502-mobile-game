@@ -13,6 +13,7 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 import type { Card, Player } from '../../../shared/engine/types';
+import { useAppAudio } from '../audio/AppAudioProvider';
 import { cardBack, cardImage } from '../../theme/cardImages';
 import { colors } from '../../theme';
 
@@ -176,6 +177,7 @@ export function DealAnimation({
   starterCard,
   onSkip,
 }: DealAnimationProps) {
+  const { playButtonPress } = useAppAudio();
   const reducedMotion = useReducedMotion();
   const { width, height } = useWindowDimensions();
   const maximumHandSize = Math.max(
@@ -199,7 +201,10 @@ export function DealAnimation({
     <Pressable
       accessibilityLabel="Skip card deal animation"
       accessibilityRole="button"
-      onPress={onSkip}
+      onPress={() => {
+        playButtonPress();
+        onSkip();
+      }}
       style={styles.overlay}
     >
       <View style={styles.backdrop} />

@@ -6,12 +6,14 @@ import type { Action, ActionResult, Card, GameEvent, GameState, Player } from '.
 
 function deal(players:Player[],round:number,random:()=>number):GameState {
   const active:Player[]=players.filter(p=>!p.eliminated).map(p=>({...p,hand:[]}));
+  const eliminated:Player[]=players.filter(p=>p.eliminated).map(p=>({...p,hand:[]}));
   const ordered=round===1?active:active.sort((a,b)=>a.total-b.total);
+  const roster=[...ordered,...eliminated];
   let deck=shuffle(createDeck(),random);
   ordered.forEach(p=>{p.hand=deck.splice(0,HAND_SIZE);});
   let starter=deck.pop()!;
   while(starter.rank==='J'||starter.rank==='2'||starter.rank==='8'||starter.id==='AS'||starter.id==='7H'){deck.unshift(starter);deck=shuffle(deck,random);starter=deck.pop()!;}
-  return {phase:'playing',players:ordered,currentIndex:0,drawPile:deck,discardPile:[starter],pendingPenalty:null,pendingSkip:false,demand:null,round,roundResult:null,winnerId:null};
+  return {phase:'playing',players:roster,currentIndex:0,drawPile:deck,discardPile:[starter],pendingPenalty:null,pendingSkip:false,demand:null,round,roundResult:null,winnerId:null};
 }
 export function createGame(names:{id:string;name:string;isBot:boolean}[],random=Math.random):GameState {
   const ps:Player[]=names.map(p=>({...p,hand:[],total:0,eliminated:false}));return deal(ps,1,random);

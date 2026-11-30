@@ -38,7 +38,7 @@ export function useDealAnimation(
   }, [players]);
 
   useEffect(() => {
-    const roundPlayers = playersRef.current;
+    const roundPlayers = playersRef.current.filter((player) => !player.eliminated);
     const totalCards = roundPlayers.reduce(
       (sum, player) => sum + player.hand.length,
       0,
@@ -57,7 +57,7 @@ export function useDealAnimation(
         dealCycle,
         isDealing: false,
         dealtCount: Object.fromEntries(
-          roundPlayers.map((player) => [player.id, player.hand.length]),
+          playersRef.current.map((player) => [player.id, player.hand.length]),
         ),
       });
     };

@@ -6,7 +6,7 @@ export const howToPlaySections = [
   },
   {
     title: 'Your Turn',
-    body: 'Match the top card by suit or value. If you cannot, draw one card and end your turn.',
+    body: 'Match the top card by suit or value. Or draw one card and end your turn, even if you could play.',
   },
   {
     title: 'End a Round',
@@ -38,7 +38,7 @@ export const howToPlaySections = [
         id: 'AS',
         suit: 'S',
         rank: 'A',
-        description: 'Next player draws five. Aces can stack.',
+        description: 'Next player draws five. Any Ace passes it on; it never grows.',
       },
       {
         id: '8H',

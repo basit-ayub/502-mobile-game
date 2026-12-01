@@ -561,7 +561,7 @@ export default function GameScreen() {
                   ? `Draw ${game.pendingPenalty.amount} cards`
                   : 'Draw a card'
               }
-              disabled={isDealing || !isHumanTurn || playable.length > 0}
+              disabled={isDealing || !isHumanTurn}
               onPress={() => dispatch({ type: 'DRAW', playerId: human.id })}
               style={styles.pile}
             >
@@ -600,7 +600,7 @@ export default function GameScreen() {
               ? 'Cards are being dealt'
               : isHumanTurn
                 ? playable.length > 0
-                  ? 'Tap a card to play'
+                  ? 'Tap a card to play, or draw'
                   : 'No match · draw one card'
                 : `${currentPlayer?.name ?? 'Waiting'} is playing`}
           </RoyalText>

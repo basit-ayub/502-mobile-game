@@ -15,7 +15,7 @@ function deal(players, round, random, lastPoints = null) {
     let deck = shuffle(createDeck(), random);
     ordered.forEach(p => { p.hand = deck.splice(0, HAND_SIZE); });
     let starter = deck.pop();
-    while (starter.rank === 'J' || starter.rank === '2' || starter.rank === '8' || starter.id === 'AS' || starter.id === '7H') {
+    while (starter.rank === 'J' || starter.rank === '2' || starter.rank === 'A' || starter.id === '7H') {
         deck.unshift(starter);
         deck = shuffle(deck, random);
         starter = deck.pop();
@@ -73,8 +73,6 @@ export function applyAction(state, action, random = Math.random) {
     if (!player || player.id !== action.playerId)
         return { ok: false, reason: 'It is not your turn.' };
     if (action.type === 'DRAW') {
-        if (getPlayableCards(state, player.id).length)
-            return { ok: false, reason: 'You have a playable card.' };
         if (state.pendingSkip) {
             const next = advance({ ...state, pendingSkip: false, demand: null });
             return { ok: true, state: next, events: [{ type: 'SKIPPED', playerId: player.id }] };
@@ -102,7 +100,7 @@ export function applyAction(state, action, random = Math.random) {
         const isTwo = card.rank === '2', isAce = card.rank === 'A';
         if (isTwo || isAce) {
             const pending = state.pendingPenalty?.amount ?? 0;
-            const amount = isTwo ? pending + 2 : card.suit === 'S' ? pending + 5 : pending;
+            const amount = isTwo ? pending + 2 : pending || (card.suit === 'S' ? 5 : 0);
             if (amount) {
                 const nextState = advance(s);
                 const victimId = nextState.players[nextState.currentIndex].id;
@@ -123,7 +121,7 @@ export function applyAction(state, action, random = Math.random) {
         events.push({ type: 'PENALTY_STACKED', amount });
     }
     else if (card.rank === 'A' && card.suit === 'S') {
-        const amount = (state.pendingPenalty?.amount ?? 0) + 5;
+        const amount = state.pendingPenalty?.amount ?? 5;
         s = { ...s, pendingPenalty: { kind: 'draw5', amount } };
         events.push({ type: 'PENALTY_STACKED', amount });
     }

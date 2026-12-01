@@ -45,6 +45,7 @@
     "ios": "expo run:ios",
     "web": "expo start --web",
     "lint": "expo lint",
+    "test": "node --no-warnings --import ./tests/register.mjs --test \"tests/*.test.mjs\"",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
   },

@@ -23,6 +23,7 @@ The **How to Play** screen has a compact rules summary. **Highscores** lists fin
 
 ```sh
 npx expo lint
+npm test
 npx expo export --platform web
 ```
 
@@ -55,4 +56,4 @@ Copy `.env.example` to `.env` and set the Firebase Web app configuration values.
 
 ## Project status
 
-Local single-player gameplay, bot opponents, round scoring, replay, and a history screen are implemented. History is currently held in memory for the running app session. Firebase persistence, live multiplayer, and automated engine tests are not yet included.
+Local single-player gameplay, bot opponents, round scoring, replay, and a history screen are implemented. History is currently held in memory for the running app session. Rule behavior is covered by automated engine tests in `tests/` (run with `npm test`). Live multiplayer is not yet included.

@@ -1,6 +1,6 @@
 # 502 — Burgundy Royale
 
-A mobile-first 502 card game built with Expo, React Native, and TypeScript. Play offline against up to five bots with a traditional Burgundy Royale visual theme.
+A mobile-first 502 card game built with Expo, React Native, and JavaScript. Play offline against up to five bots with a traditional Burgundy Royale visual theme.
 
 ## Getting started
 
@@ -23,14 +23,14 @@ The **How to Play** screen has a compact rules summary. **Highscores** lists fin
 
 ```sh
 npx expo lint
-npx tsc --noEmit
+npx expo export --platform web
 ```
 
 The core game rules live in `shared/engine/`, the bot is in `bots/`, and Expo Router screens are in `src/app/`.
 
 ## Design system
 
-Colors are centralized in `src/theme/colors.ts` and follow `design.md`. The background is Burgundy (`#240B18`), table surfaces use Wine (`#351020`), panels use Rich Wine and Dark Plum, and Antique Gold is reserved for emphasis and frames. Supporting gradients use only colors from the palette. The frame, divider, overlay, and disabled-state values are the component-specific values documented in `design.md`.
+Colors are centralized in `src/theme/colors.js` and follow `design.md`. The background is Burgundy (`#240B18`), table surfaces use Wine (`#351020`), panels use Rich Wine and Dark Plum, and Antique Gold is reserved for emphasis and frames. Supporting gradients use only colors from the palette. The frame, divider, overlay, and disabled-state values are the component-specific values documented in `design.md`.
 
 The app loads Black Chancery and Lato from bundled assets before showing the router. Black Chancery is used for titles, section headings, prominent player names, and button labels; Lato Regular is used for instructions, descriptions, supporting labels, and statistics. Lato Bold and Lato Black are available for emphasis and score values.
 
@@ -48,7 +48,7 @@ Copy `.env.example` to `.env` and set the Firebase Web app configuration values.
 | `src/content/`               | Rules copy and fill-in credit placeholders                             |
 | `src/game/`                  | UI-only deal animation state and local game history                    |
 | `src/theme/`                 | Palette, gradients, font scale, spacing, and card image map            |
-| `shared/engine/`             | Pure TypeScript card rules and game state machine                      |
+| `shared/engine/`             | Pure JavaScript card rules and game state machine                      |
 | `bots/`                      | Local bot decisions using shared legal move rules                      |
 | `assets/cards/`              | Provided card faces and card backs                                     |
 | `assets/font/blackchancery/` | Provided Black Chancery TrueType font                                  |

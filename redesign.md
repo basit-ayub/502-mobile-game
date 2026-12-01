@@ -9,7 +9,7 @@ Instructions for the coding agent. Redesign the entire visual layer of the exist
 3. Use `design.md` (project root) as the **only source of truth** for the color palette. Do not invent unrelated colors. If `design.md` cannot be found, stop and ask.
 4. Use the font file `assets/fonts/blackchancery/BLKCHCRY.ttf` for the whole app.
 5. Card images from `assets/cards` stay as they are (existing `cardImages` mapping).
-6. The app must still run with no errors. Run `npx tsc --noEmit` and `npx expo lint` before finishing.
+6. The app must still run with no errors. Run `npx expo lint` and `npx expo export --platform web` before finishing.
 7. All code must follow the formatting rules in section 10. **This applies to existing code too.**
 
 ---
@@ -20,11 +20,11 @@ Read `design.md` fully, then create or update `src/theme/` so that no screen or 
 
 ```
 src/theme/
-  colors.ts        <- every color, named by role
-  fonts.ts         <- font family names and size scale
-  spacing.ts       <- spacing, radii, border widths
-  gradients.ts     <- named gradient definitions (arrays of colors)
-  index.ts
+  colors.js        <- every color, named by role
+  fonts.js         <- font family names and size scale
+  spacing.js       <- spacing, radii, border widths
+  gradients.js     <- named gradient definitions (arrays of colors)
+  index.js
 ```
 
 ### 1.1 Color roles
@@ -57,7 +57,7 @@ export const gradients = {
 ### 1.2 Font
 
 - Load `BLKCHCRY.ttf` with `expo-font` (`useFonts`) in the root layout. Keep the splash screen visible until the font is loaded (`expo-splash-screen`).
-- Register it under a single family name, for example `BlackChancery`, exported from `fonts.ts`.
+- Register it under a single family name, for example `BlackChancery`, exported from `fonts.js`.
 - Use it for **all** text: titles, buttons, scores, labels and banners.
 - This is a blackletter font and it is hard to read when small. Enforce a type scale with a **minimum of 16 pt** for any text, and make numbers (scores, card counts) at least 18 pt. Do not use bold weights, because the font has none and fake bold looks bad.
 - If `design.md` names a secondary font, use it only for dense, small body text.
@@ -90,7 +90,7 @@ Every button in the app uses this component. No exceptions: menu buttons, setup 
 
 **Look:**
 
-- **Fill:** a `LinearGradient` (never a solid color). Use the gradients from `gradients.ts`. Diagonal or vertical direction.
+- **Fill:** a `LinearGradient` (never a solid color). Use the gradients from `gradients.js`. Diagonal or vertical direction.
 - **Royal boundary:** a layered ornate frame, not a normal border.
   - Outer metallic frame: a gradient border (`gradients.frame`), about 3 to 4 px thick.
   - A thin dark gap line, then an inner thin line in the `primaryLight` color (a double-border, "engraved" look).
@@ -178,7 +178,7 @@ A decorative layer behind the title and buttons:
 - The layer must set `pointerEvents="none"`, and must not cause dropped frames on a mid-range phone. If performance is a problem, reduce the number of cards rather than the quality of the animation.
 - Respect reduced motion: if the system setting is on, show the cards static.
 
-Put the layer in `src/components/royal/FloatingCards.tsx` and let `ScreenBackground` render it when `floatingCards` is true.
+Put the layer in `src/components/royal/FloatingCards.jsx` and let `ScreenBackground` render it when `floatingCards` is true.
 
 ---
 
@@ -222,7 +222,7 @@ A scrollable screen with `RoyalPanel` sections. Keep the text short. Content, ta
 - **Card points:** a compact table (7♥ and A♠ 100; 2, J, 8 30; Ace 20; 10, Q, K 10; 3, 4, 5, 6, 7, 9 5).
 - **Elimination:** reaching 502 or more points eliminates a player.
 
-Put the strings in `src/content/howToPlay.ts` so the screen only renders data. Use small card images in the point-value table where it looks good.
+Put the strings in `src/content/howToPlay.js` so the screen only renders data. Use small card images in the point-value table where it looks good.
 
 ### 7.2 Highscores (restyled existing history screen)
 
@@ -235,7 +235,7 @@ Put the strings in `src/content/howToPlay.ts` so the screen only renders data. U
 
 - `RoyalHeader` "Credits".
 - A `RoyalPanel` with: the student name(s) and registration number(s), the course "Software for Mobile Devices", and acknowledgements (card image pack, the Black Chancery font, animation sources if any).
-- Put the values in `src/content/credits.ts` as exported constants. **Use clearly marked placeholders** such as `'[Student name]'`. Do not invent names. The student will fill them in.
+- Put the values in `src/content/credits.js` as exported constants. **Use clearly marked placeholders** such as `'[Student name]'`. Do not invent names. The student will fill them in.
 - A centred Back button.
 
 ---
@@ -262,7 +262,7 @@ This is a **visual overlay only**. The engine still creates the round state exac
 
 ### 8.3 Implementation guidance
 
-- Create `src/components/game/DealAnimation.tsx` and a hook `useDealAnimation`.
+- Create `src/components/game/DealAnimation.jsx` and a hook `useDealAnimation`.
 - Measure the target positions with `onLayout` / `measureInWindow` for each seat and for the hand area, instead of hard-coding pixel positions, so it works with 2 to 6 players and on different screen sizes.
 - Keep a UI-only counter per seat (`dealtCount`) so the displayed hands and counts match the animation. Show the real state once the animation finishes.
 - A **processing lock** must disable every game input (card taps, draw pile, menu actions except Quit) and must hold off bot turns while the dealing is playing.
@@ -381,17 +381,17 @@ const styles = StyleSheet.create({
 ```
 src/theme/                 <- colors, fonts, spacing, gradients (new/updated)
 src/components/royal/
-  RoyalButton.tsx
-  RoyalPanel.tsx
-  RoyalHeader.tsx
-  ScreenBackground.tsx
-  FloatingCards.tsx
+  RoyalButton.jsx
+  RoyalPanel.jsx
+  RoyalHeader.jsx
+  ScreenBackground.jsx
+  FloatingCards.jsx
 src/components/game/
-  DealAnimation.tsx
-  useDealAnimation.ts
+  DealAnimation.jsx
+  useDealAnimation.js
 src/content/
-  howToPlay.ts
-  credits.ts
+  howToPlay.js
+  credits.js
 src/screens (or app routes)
   home, setup, game, how-to-play, highscores, credits   <- restyled / new
 README.md                  <- update the file table and the palette derivations
@@ -424,6 +424,6 @@ README.md                  <- update the file table and the palette derivations
 - [ ] How to Play, Highscores and Credits screens exist and are reachable and have a Back button.
 - [ ] Every round starts with the shuffle and one-by-one deal animation, which can be skipped by tapping, and inputs and bots stay locked while it plays.
 - [ ] The game plays exactly as before: the engine, bot, scoring and rules are untouched (the diff shows no changes in those modules).
-- [ ] `npm run format:check`, `npx tsc --noEmit` and `npx expo lint` all pass, and the code is formatted everywhere.
+- [ ] `npm run format:check`, `npx expo export --platform web` and `npx expo lint` all pass, and the code is formatted everywhere.
 - [ ] `package.json` visibly lists `react-native-reanimated` and `expo-linear-gradient`.
 - [ ] The app runs on a small and a large device and with 2 and 6 players.

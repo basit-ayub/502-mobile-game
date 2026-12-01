@@ -2,6 +2,21 @@
 
 A mobile-first 502 card game built with Expo, React Native, and JavaScript. Play offline against up to five bots with a traditional Burgundy Royale visual theme.
 
+## Screenshots
+
+<p>
+  <img src="Screenshots/01-home.png" width="180" alt="Home" />
+  <img src="Screenshots/07-gameplay.png" width="180" alt="Gameplay" />
+  <img src="Screenshots/08-choose-demand.png" width="180" alt="Choose a demand" />
+  <img src="Screenshots/10-round-complete.png" width="180" alt="Round complete" />
+</p>
+
+All screenshots are in [`Screenshots/`](Screenshots/).
+
+## Gameplay video
+
+[Watch the gameplay screen recording on Google Drive](https://drive.google.com/file/d/16cnQZukejOqRlWw8e4HFQLPdgrLkVg8L/view?usp=sharing). The link is also saved in [`Screenrecording/gameplay-original-GoogleDrive-link.txt`](Screenrecording/gameplay-original-GoogleDrive-link.txt).
+
 ## Getting started
 
 Requirements: Node.js and npm.

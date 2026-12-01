@@ -33,11 +33,8 @@ const suits = [
   { suit: 'D', label: '♦' },
   { suit: 'C', label: '♣' },
 ];
-const ranks = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'Q', 'K'];
 function demandLabel(demand) {
-  return demand.type === 'suit'
-    ? suits.find((item) => item.suit === demand.suit)?.label
-    : demand.rank;
+  return suits.find((item) => item.suit === demand.suit)?.label;
 }
 function TableCrest() {
   return (
@@ -746,7 +743,7 @@ export default function GameScreen() {
                 title="Choose a Demand"
               />
               <RoyalText style={styles.modalDescription}>
-                Name a suit or rank for the next player.
+                Name a suit for the next player.
               </RoyalText>
               <View style={styles.optionRow}>
                 {suits.map((item) => (
@@ -760,20 +757,6 @@ export default function GameScreen() {
                     onPress={() =>
                       chooseDemand({ type: 'suit', suit: item.suit })
                     }
-                  />
-                ))}
-              </View>
-              <RoyalText style={styles.orLabel}>Or choose a rank</RoyalText>
-              <View style={styles.rankOptions}>
-                {ranks.map((rank) => (
-                  <RoyalButton
-                    key={rank}
-                    label={rank}
-                    size="small"
-                    width={54}
-                    variant="gold"
-                    playSoundOnPress={false}
-                    onPress={() => chooseDemand({ type: 'rank', rank })}
                   />
                 ))}
               </View>

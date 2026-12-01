@@ -10,7 +10,7 @@ export const howToPlaySections = [
   },
   {
     title: 'End a Round',
-    body: 'Empty your hand to score zero, or play 7♥ to end the round. Cards left in your hand still count against you.',
+    body: 'Empty your hand to score zero, or play 7♥ to end the round. Cards left in your hand still count against you. Going out on a 2 or A♠ makes the next player draw first.',
   },
   {
     title: 'Special Cards',
@@ -20,13 +20,13 @@ export const howToPlaySections = [
         id: 'JS',
         suit: 'S',
         rank: 'J',
-        description: 'Choose a suit or value.',
+        description: 'Choose a suit.',
       },
       {
         id: '7H',
         suit: 'H',
         rank: '7',
-        description: 'Ends the round immediately.',
+        description: 'Ends the round immediately. Cannot answer a penalty.',
       },
       {
         id: '2S',
@@ -44,7 +44,7 @@ export const howToPlaySections = [
         id: '8H',
         suit: 'H',
         rank: '8',
-        description: 'Skips the next player; another 8 cancels it.',
+        description: 'Skips the next player; another 8 passes the skip to the next player.',
       },
     ],
   },
@@ -62,6 +62,6 @@ export const howToPlaySections = [
   },
   {
     title: 'Elimination',
-    body: 'A total of 502 or more eliminates a player. The last player remaining wins.',
+    body: 'A total of 502 or more eliminates a player. The last player remaining wins. A 7♥ winner cannot be eliminated that round.',
   },
 ];

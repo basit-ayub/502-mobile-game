@@ -2,10 +2,15 @@
 import { HAND_SIZE, TARGET_SCORE } from './config';
 import { createDeck, shuffle } from './deck';
 import { cardPoints, getPlayableCards } from './rules';
-function deal(players, round, random) {
+function deal(players, round, random, lastPoints = null) {
     const active = players.filter(p => !p.eliminated).map(p => ({ ...p, hand: [] }));
     const eliminated = players.filter(p => p.eliminated).map(p => ({ ...p, hand: [] }));
-    const ordered = round === 1 ? active : active.sort((a, b) => a.total - b.total);
+    let ordered = active;
+    if (lastPoints && active.length) {
+        const starter = active.reduce((best, p) => (lastPoints[p.id] ?? 0) < (lastPoints[best.id] ?? 0) ? p : best, active[0]);
+        const at = active.indexOf(starter);
+        ordered = [...active.slice(at), ...active.slice(0, at)];
+    }
     const roster = [...ordered, ...eliminated];
     let deck = shuffle(createDeck(), random);
     ordered.forEach(p => { p.hand = deck.splice(0, HAND_SIZE); });
@@ -44,7 +49,7 @@ function advance(s) { let i = s.currentIndex; for (let n = 0; n < s.players.leng
 function endRound(s, winner, reason) {
     const points = {};
     let players = s.players.map(p => { const gain = reason === 'emptyHand' && p.id === winner.id ? 0 : p.hand.reduce((sum, c) => sum + cardPoints(c), 0); points[p.id] = gain; return { ...p, total: p.total + gain }; });
-    let active = players.filter(p => p.total < TARGET_SCORE);
+    let active = players.filter(p => p.total < TARGET_SCORE || (reason === 'sevenHearts' && p.id === winner.id));
     if (!active.length) {
         const survivor = [...players].sort((a, b) => a.total - b.total)[0];
         active = [{ ...survivor, eliminated: false }];
@@ -60,7 +65,7 @@ export function applyAction(state, action, random = Math.random) {
     if (action.type === 'NEXT_ROUND') {
         if (state.phase !== 'roundOver')
             return { ok: false, reason: 'The round is not over.' };
-        return { ok: true, state: deal(state.players, state.round + 1, random), events: [] };
+        return { ok: true, state: deal(state.players, state.round + 1, random, state.roundResult?.pointsGained), events: [] };
     }
     if (state.phase !== 'playing' && state.phase !== 'awaitingDemand')
         return { ok: false, reason: 'The game is not accepting moves.' };
@@ -85,16 +90,29 @@ export function applyAction(state, action, random = Math.random) {
         return { ok: false, reason: 'That card is not in your hand.' };
     if (!getPlayableCards(state, player.id).some(c => c.id === card.id))
         return { ok: false, reason: 'That card cannot be played now.' };
-    if (card.rank === 'J' && !action.demand)
-        return { ok: false, reason: 'Choose a suit or value to demand.' };
+    if (card.rank === 'J' && action.demand?.type !== 'suit')
+        return { ok: false, reason: 'Choose a suit.' };
     const hand = player.hand.filter(c => c.id !== card.id);
     const players = state.players.map(p => p.id === player.id ? { ...p, hand } : p);
     let s = { ...state, players, discardPile: [...state.discardPile, card], phase: 'playing', demand: null };
     const events = [{ type: 'CARD_PLAYED', playerId: player.id, card }];
     if (card.id === '7H')
         return { ok: true, state: endRound(s, player, 'sevenHearts'), events: [...events, { type: 'ROUND_OVER', playerId: player.id }] };
-    if (!hand.length)
+    if (!hand.length) {
+        const isTwo = card.rank === '2', isAce = card.rank === 'A';
+        if (isTwo || isAce) {
+            const pending = state.pendingPenalty?.amount ?? 0;
+            const amount = isTwo ? pending + 2 : card.suit === 'S' ? pending + 5 : pending;
+            if (amount) {
+                const nextState = advance(s);
+                const victimId = nextState.players[nextState.currentIndex].id;
+                const drawn = drawCards(s, amount);
+                s = { ...s, drawPile: drawn.pile, discardPile: drawn.discard, players: s.players.map(p => p.id === victimId ? { ...p, hand: [...p.hand, ...drawn.cards] } : p) };
+                events.push({ type: 'CARDS_DRAWN', playerId: victimId, amount: drawn.cards.length });
+            }
+        }
         return { ok: true, state: endRound(s, player, 'emptyHand'), events: [...events, { type: 'ROUND_OVER', playerId: player.id }] };
+    }
     if (card.rank === 'J') {
         s = { ...s, demand: action.demand, phase: 'playing' };
         events.push({ type: 'DEMAND_SET', playerId: player.id });
@@ -110,11 +128,7 @@ export function applyAction(state, action, random = Math.random) {
         events.push({ type: 'PENALTY_STACKED', amount });
     }
     else if (card.rank === '8') {
-        if (state.pendingSkip) {
-            s = { ...s, pendingSkip: false };
-        }
-        else
-            s = { ...s, pendingSkip: true };
+        s = { ...s, pendingSkip: true };
     }
     else if (state.pendingSkip)
         s = { ...s, pendingSkip: false };

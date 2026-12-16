@@ -1,5 +1,8 @@
 # 502 — Burgundy Royale
 
+Malik Usman — i233020  
+Abdul Basit — i233018
+
 A mobile-first 502 card game built with Expo, React Native, and JavaScript. Play offline against up to five bots with a traditional Burgundy Royale visual theme.
 
 ## Screenshots

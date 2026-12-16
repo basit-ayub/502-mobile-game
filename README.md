@@ -15,7 +15,7 @@ All screenshots are in [`Screenshots/`](Screenshots/).
 
 ## Gameplay video
 
-[Watch the gameplay screen recording on Google Drive](https://drive.google.com/file/d/16cnQZukejOqRlWw8e4HFQLPdgrLkVg8L/view?usp=sharing). The link is also saved in [`Screenrecording/gameplay-original-GoogleDrive-link.txt`](Screenrecording/gameplay-original-GoogleDrive-link.txt).
+The compressed gameplay recording is in [`Screenrecording/gameplay-compressed.mp4`](Screenrecording/gameplay-compressed.mp4), and also on [Google Drive](https://drive.google.com/file/d/16cnQZukejOqRlWw8e4HFQLPdgrLkVg8L/view?usp=sharing).
 
 ## Getting started
 
